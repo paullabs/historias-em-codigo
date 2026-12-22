@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Editor de Curvas</title>
+<meta name="claude:search" content="Editor de curvas de movimento no modelo do Graph Editor do After Effects. A pessoa escolhe uma curva, uma mola ou um movimento contínuo, puxa as bolinhas amarelas no gráfico de velocidade ou de valor, sobrepõe movimentos para a câmera ou o objeto não parar, salva e copia para a IA aplicar. Tela escura com gráfico verde, barras coloridas e uma prévia animada com botão de tocar. Também conhecido como editor de easing, spring, bounce e keyframes.">
+
+<script type="text/markdown" id="guia-para-ia">
+# Editor de Curvas: guia de leitura para IAs
+
+Este artefato guarda movimentos em números. Tudo o que você precisa para aplicar um deles está em um destes lugares:
+
+| O que você quer | Onde está |
+|---|---|
+| O gráfico que a pessoa está editando agora | banco do artefato, documento `atual/grafico` |
+| As curvas que a pessoa salvou com nome | banco do artefato, coleção `curvas` (campo `nome`) |
+| As curvas prontas (presets), em números | logo abaixo, no bloco `biblioteca`; com amostras por quadro no arquivo `biblioteca.json` |
+| As curvas prontas, em imagem | arquivos `imagens/curvas.png`, `imagens/mola.png`, `imagens/continuo.png` |
+| A imagem de uma curva salva ou do gráfico aberto | campo `imagem` do documento: é o id de um arquivo enviado (asset) do artefato |
+| O código que calcula tudo | arquivo `curvas.js`, sem dependências: copie para o projeto |
+
+Comece pelo campo `resumo` do documento: é o movimento inteiro descrito em uma frase, com os números. O campo `como_ler` traz a regra para refazer o movimento, e `unidades` diz o que cada número mede: só com o documento já dá para aplicar. Documento sem `resumo` é do formato antigo, com um movimento só: use `cubic_bezier` e `duracao_s`, ou `Curvas.ler(documento)`, que entende os dois.
+
+Com as ferramentas de artefato do Claude: `db_get` em `atual/grafico`, `db_list` em `curvas`, `read_asset` com o id que está em `imagem`, `read_file` para `curvas.js`, `biblioteca.json` e as imagens. Controlando a página por navegador: `EditorDeCurvas.ler()` devolve o documento e `EditorDeCurvas.abrir(documento)` abre um. O resumo também está em texto na própria página, no elemento `#leitura`.
+
+O banco mostra o que a conta dona do artefato deixou. Quem abre o link com outra conta usa o editor normalmente, mas o que muda fica só no navegador dessa pessoa: nesse caso peça os números (botão Copiar para a IA) ou leia com `EditorDeCurvas.ler()`.
+
+## A regra única
+
+    valor(t) = comeca_em + Σ movimento.soma × p(t)
+
+`p(t)` é o progresso do movimento: 0 antes de `inicio_s`, 1 depois de `fim_s`. Na mola, p passa de 1 e volta. Nos efeitos "no lugar", p sai de 0, chega a 1 e volta a 0. Os movimentos se somam, então um pode começar antes de o outro acabar: é isso que dá continuidade.
+
+Uma exceção: **x e y da câmera**. A posição anda na medida do zoom, senão o mapa passa voando. Cada movimento de câmera que muda de lugar traz `xy`, com a conta pronta:
+
+    x(t) = comeca_em.x + Σ movimento.soma.x × xy.fator × xy.passo(p)      (y igual)
+
+`xy.fator` desconta o zoom que os movimentos anteriores já deram; `xy.passo` é a fórmula escrita, com p no lugar do progresso. Zoom, giro e inclinação seguem a regra única.
+
+## O documento
+
+- `aplica_em`: "qualquer coisa" (soma em % do percurso: multiplique pela sua distância), "objeto" ou "câmera". As unidades estão em `unidades`.
+- `comeca_em`: o estado antes do primeiro movimento.
+- `movimentos[]`: `inicio_s`, `duracao_s`, `fim_s`, `soma` (quanto cada propriedade muda), `curva` (nome na biblioteca, quando não foi ajustada), `cubic_bezier` (quando a curva cabe em um) e `chaves`.
+- `chaves[]`: `t` em segundos desde o começo do movimento, `valor_pct`, `entrada` e `saida` com `vel` (%/s) e `infl_pct` (influência, como no After). `chega_com` é a mola com que se chega naquela chave.
+- `emendas[]`: como um movimento passa para o outro (ver Continuidade).
+- `amostras`: os valores prontos, quadro a quadro, na taxa `amostras.fps`. Se você não quer calcular nada, use só isto.
+- Com um movimento só, o documento repete `chaves`, `cubic_bezier`, `pico` e traz `css` (`linear(...)`).
+
+## Como aplicar
+
+- **Qualquer código JavaScript:** `const g = Curvas.abrir(documento); g.valor(t)`. Para usar os seus próprios números, `g.progresso(t)` devolve um p por movimento: `x = x0 + p[0]*dx0 + p[1]*dx1`.
+- **GSAP:** `ease: Curvas.ease('mola')` ou `ease: Curvas.ease({efeito:'mola', passa_pct:8, balancos:2, amortece_pct:60, chega_em_pct:45})`. Um tween por movimento, com `soma` em valores relativos (`x: "+=120"`) e um elemento-pai por movimento, para eles se somarem.
+- **CSS:** `cubic_bezier` quando existir, senão `css`.
+- **After Effects:** curva de duas chaves = velocidade 0 e as influências; mola = `Curvas.after('mola')` devolve a expressão, para colar na propriedade que tem 2 keyframes (valor de partida e valor de chegada; no toque, valor parado e valor no auge). Para somar, um nulo por movimento, encadeados.
+- **Câmera de mapa:** cada movimento soma em zoom (níveis), giro e posição. Para a posição use o `xy` de cada movimento (acima) ou `g.valor(t)`. Em coordenadas de Mercator de 0 a 1: `centro_x = centro_x0 + x/100 × 1920 ÷ (512 × 2^zoom0)` e `centro_y = centro_y0 + y/100 × 1080 ÷ (512 × 2^zoom0)`, com zoom0 = zoom do mapa no começo, num quadro de 1920 × 1080.
+- **Motor do Estúdio de Mapas:** lê este documento direto. Câmera: salve o documento na pasta da cena e use `"camera_editor": "arquivo.json"`. Peça: `"movimento": documento` (posição, tamanho, giro e opacidade) ou `"entra": "mola"` (só a entrada). Linha: `"ease": "quique"`.
+
+## Molas: o que cada número faz
+
+- **mola** leva de A até B: `passa_pct` quanto passa do alvo no primeiro balanço; `balancos` quantos lóbulos até assentar; `amortece_pct` quanto cada lóbulo perde do anterior (60 = o próximo tem 40 %); `chega_em_pct` em que % do tempo cruza o alvo pela primeira vez; `recua_pct` quanto vai para trás antes de sair. Começa e acaba parada e acaba exatamente no alvo.
+- **quique** cai acelerando e quica sem passar do alvo: `altura_pct` do primeiro quique, `quiques`, `amortece_pct`. O tempo de cada arco segue a gravidade.
+- **toque** no lugar: vai ao máximo em `chega_em_pct`, balança e volta. O tamanho é o `soma` do movimento.
+- **tremor** no lugar: `vezes`, `amortece_pct`, `semente` (mesma semente, mesmo tremor). **respiro** no lugar: `ciclos`, sem emenda.
+
+Faixa equilibrada, para quando a pessoa não disser números (são pontos de partida desta casa, não medidas): câmera passa até 3 % com 1 balanço; texto 4 a 6 %, 1 ou 2; selo, cartão e ícone 8 a 14 %, 2 ou 3; giro de placa 15 a 30 %, 3 a 5. Cada balanço precisa durar pelo menos uns 4 quadros, senão vira ruído. Um elemento com mola solta por vez.
+
+## Continuidade
+
+Emenda é a passagem de um movimento para o seguinte. A medida é: menor velocidade entre os dois picos ÷ o menor desses dois picos.
+
+| continuidade_pct | estado | o que se vê |
+|---|---|---|
+| menos de 2 | para | a imagem congela entre um movimento e outro |
+| 2 a 10 | respira | quase para, mas continua viva |
+| 10 a 85 | contínua | um movimento entrega o outro; a faixa a usar |
+| mais de 85 | funde | os dois viram um movimento só |
+
+Para emendar: comece o próximo antes de o anterior acabar. Nas referências medidas a sobreposição ficou entre 0,3 e 1,3 s. Mantenha a hora de chegada de cada movimento (a palavra da narração) e antecipe só o começo. Não deixe o pico de um cair em cima do pico do outro. Depois do último, some uma deriva lenta (curva `geo`, 3 s ou mais, soma pequena) para a cena não morrer. Isso vale para câmera, objeto, texto e passagem de cena. Em código: `Curvas.emendar(documento, 40)`.
+
+## Mandar um movimento para a pessoa ajustar
+
+Grave um documento novo na coleção `curvas` e ele aparece na aba Minhas (só a conta dona do artefato grava; em outra conta, use `EditorDeCurvas.abrir(documento)` no navegador). Basta o essencial; o editor completa o resto:
+
+    { "nome": "Entrada do selo", "criada": 1765000000000, "aplica_em": "objeto",
+      "comeca_em": { "x": 50, "y": 40, "escala": 0 },
+      "movimentos": [
+        { "nome": "Cresce", "inicio_s": 0, "duracao_s": 0.9, "curva": "mola", "soma": { "escala": 100 } },
+        { "nome": "Assenta", "inicio_s": 0.07, "duracao_s": 0.9, "curva": { "efeito": "mola", "passa_pct": 6, "balancos": 2, "amortece_pct": 60, "chega_em_pct": 45 }, "soma": { "y": 10 } } ] }
+
+`curva` aceita um nome da biblioteca (o código, `mola_discreta`, ou o nome da tela, "Mola discreta"), `"cubic-bezier(a, b, c, d)"`, `[a, b, c, d]` ou um efeito com os seus números. `criada` é a hora em milissegundos: sem ela o documento não aparece na lista.
+
+## Não faça
+
+- Não troque a curva por `ease-out` pronto: as curvas da casa saem do repouso.
+- Não encadeie dois movimentos com o segundo começando no fim do primeiro: a velocidade cai a zero na emenda.
+- Não arredonde a mola para um `back.out`: os números do documento são o que a pessoa escolheu.
+</script>
+
+<script type="application/json" id="biblioteca">
+[
+{"id":"pico","nome":"Pico","familia":"curvas","grupo":"Da casa","uso":"O padrão: objeto que troca de lugar, câmera que muda de enquadramento. Sai devagar, dispara e freia longo.","duracao_s":3,"aplica_em":"qualquer coisa","cubic_bezier":"cubic-bezier(0.825, 0, 0.15, 1)","pico":"205 %/s a 49 % do tempo"},
+{"id":"pico_suave","nome":"Pico suave","familia":"curvas","grupo":"Da casa","uso":"O Pico mais calmo: empurrão de câmera, giro, movimentos emendados.","duracao_s":2,"aplica_em":"qualquer coisa","cubic_bezier":"cubic-bezier(0.695, 0, 0.29, 1)","pico":"168 %/s a 49 % do tempo"},
+{"id":"arranque_tardio","nome":"Arranque tardio","familia":"curvas","grupo":"Da casa","uso":"Cresce e chega seco: saída de cena e corte no auge.","duracao_s":3,"aplica_em":"qualquer coisa","cubic_bezier":"cubic-bezier(1, 0, 0.75, 1)","pico":"133 %/s a 85 % do tempo"},
+{"id":"freio_longo","nome":"Freio longo","familia":"curvas","grupo":"Da casa","uso":"Dispara e assenta devagar: entrada de objeto, palavra, número.","duracao_s":3,"aplica_em":"qualquer coisa","cubic_bezier":"cubic-bezier(0.35, 0, 0, 1)","pico":"138 %/s a 21 % do tempo"},
+{"id":"geo","nome":"Geo All Day","familia":"curvas","grupo":"Da casa","uso":"Calmo e contínuo: deriva longa, câmera de mapa, fundo.","duracao_s":1.8,"aplica_em":"qualquer coisa","cubic_bezier":"cubic-bezier(0.37, 0, 0.33, 0.98)","pico":"120 %/s a 34 % do tempo"},
+{"id":"easy_ease","nome":"Easy Ease","familia":"curvas","grupo":"Clássicas","uso":"O F9 do After: neutro, para giro lento e mapa de documentário.","duracao_s":3,"aplica_em":"qualquer coisa","cubic_bezier":"cubic-bezier(0.333, 0, 0.667, 1)","pico":"50 %/s a 50 % do tempo"},
+{"id":"suave","nome":"Suave","familia":"curvas","grupo":"Clássicas","uso":"Interface e movimentos curtos.","duracao_s":3,"aplica_em":"qualquer coisa","cubic_bezier":"cubic-bezier(0.4, 0, 0.2, 1)","pico":"91 %/s a 30 % do tempo"},
+{"id":"ease_in","nome":"Ease In","familia":"curvas","grupo":"Clássicas","uso":"Só acelera: saída.","duracao_s":3,"aplica_em":"qualquer coisa","cubic_bezier":"cubic-bezier(0.42, 0, 1, 1)","pico":"56 %/s a 100 % do tempo"},
+{"id":"ease_out","nome":"Ease Out","familia":"curvas","grupo":"Clássicas","uso":"Começa rápido e freia: entrada.","duracao_s":3,"aplica_em":"qualquer coisa","cubic_bezier":"cubic-bezier(0, 0, 0.58, 1)","pico":"56 %/s a 0 % do tempo"},
+{"id":"estalo","nome":"Estalo","familia":"curvas","grupo":"Clássicas","uso":"Salta e assenta: só para peça pequena e rápida.","duracao_s":3,"aplica_em":"qualquer coisa","cubic_bezier":"cubic-bezier(0.16, 1, 0.3, 1)","pico":"208 %/s a 0 % do tempo"},
+{"id":"passa_e_volta","nome":"Passa e volta","familia":"curvas","grupo":"Clássicas","uso":"Passa uma vez do alvo, em Bézier. Para mais controle use a Mola.","duracao_s":3,"aplica_em":"qualquer coisa","cubic_bezier":"cubic-bezier(0.34, 1.56, 0.64, 1)","pico":"153 %/s a 0 % do tempo"},
+{"id":"linear","nome":"Linear","familia":"curvas","grupo":"Clássicas","uso":"Velocidade constante: rolagem e textura.","duracao_s":3,"aplica_em":"qualquer coisa","cubic_bezier":"cubic-bezier(0.333, 0.333, 0.667, 0.667)","pico":"33 %/s a 0 % do tempo"},
+{"id":"avanca_e_respira","nome":"Avança e respira","familia":"curvas","grupo":"Várias chaves","uso":"Atravessa a chave do meio sem parar.","duracao_s":6,"aplica_em":"qualquer coisa","pico":"28 %/s a 67 % do tempo","chaves":[{"t":0,"valor_pct":0,"saida":{"vel":0,"infl_pct":40},"tipo":"bezier"},{"t":3,"valor_pct":55,"entrada":{"vel":12.5,"infl_pct":40},"saida":{"vel":12.5,"infl_pct":40},"tipo":"bezier","continua":true},{"t":6,"valor_pct":100,"entrada":{"vel":0,"infl_pct":60},"tipo":"bezier"}]},
+{"id":"dois_picos","nome":"Dois picos","familia":"curvas","grupo":"Várias chaves","uso":"Dois passos com parada no meio.","duracao_s":7,"aplica_em":"qualquer coisa","pico":"88 %/s a 25 % do tempo","chaves":[{"t":0,"valor_pct":0,"saida":{"vel":0,"infl_pct":82.5},"tipo":"bezier"},{"t":3.5,"valor_pct":50,"entrada":{"vel":0,"infl_pct":85},"saida":{"vel":0,"infl_pct":82.5},"tipo":"bezier","continua":true},{"t":7,"valor_pct":100,"entrada":{"vel":0,"infl_pct":85},"tipo":"bezier"}]},
+{"id":"tres_picos","nome":"Três picos","familia":"curvas","grupo":"Várias chaves","uso":"Três passos secos encostados.","duracao_s":10,"aplica_em":"qualquer coisa","pico":"62 %/s a 16 % do tempo","chaves":[{"t":0,"valor_pct":0,"saida":{"vel":0,"infl_pct":82.5},"tipo":"bezier"},{"t":3.3333,"valor_pct":33.333,"entrada":{"vel":0,"infl_pct":85},"saida":{"vel":0,"infl_pct":82.5},"tipo":"bezier","continua":true},{"t":6.6667,"valor_pct":66.667,"entrada":{"vel":0,"infl_pct":85},"saida":{"vel":0,"infl_pct":82.5},"tipo":"bezier","continua":true},{"t":10,"valor_pct":100,"entrada":{"vel":0,"infl_pct":85},"tipo":"bezier"}]},
+{"id":"segura_no_meio","nome":"Segura no meio","familia":"curvas","grupo":"Várias chaves","uso":"Vai, espera 1 s e continua.","duracao_s":6,"aplica_em":"qualquer coisa","pico":"123 %/s a 20 % do tempo","chaves":[{"t":0,"valor_pct":0,"saida":{"vel":0,"infl_pct":82.5},"tipo":"bezier"},{"t":2.5,"valor_pct":50,"entrada":{"vel":0,"infl_pct":85},"saida":{"vel":0,"infl_pct":40},"tipo":"bezier","continua":true},{"t":3.5,"valor_pct":50,"entrada":{"vel":0,"infl_pct":40},"saida":{"vel":0,"infl_pct":82.5},"tipo":"bezier","continua":true},{"t":6,"valor_pct":100,"entrada":{"vel":0,"infl_pct":85},"tipo":"bezier"}]},
+{"id":"freia_e_deriva","nome":"Freia e deriva","familia":"curvas","grupo":"Várias chaves","uso":"Chega rápido a 80% e segue andando devagar.","duracao_s":5,"aplica_em":"qualquer coisa","pico":"89 %/s a 27 % do tempo","chaves":[{"t":0,"valor_pct":0,"saida":{"vel":0,"infl_pct":70},"tipo":"bezier"},{"t":2.2,"valor_pct":80,"entrada":{"vel":8,"infl_pct":50},"saida":{"vel":8,"infl_pct":50},"tipo":"bezier","continua":true},{"t":5,"valor_pct":100,"entrada":{"vel":0,"infl_pct":45},"tipo":"bezier"}]},
+{"id":"mola","nome":"Mola","familia":"mola","grupo":"Chega com mola","uso":"A mola equilibrada: selo, cartão, ícone, botão.","duracao_s":0.9,"aplica_em":"qualquer coisa","mola":{"efeito":"mola","passa_pct":12,"balancos":3,"amortece_pct":60,"chega_em_pct":42,"recua_pct":0}},
+{"id":"mola_discreta","nome":"Mola discreta","familia":"mola","grupo":"Chega com mola","uso":"Texto, rótulo e o que precisa ser lido.","duracao_s":0.8,"aplica_em":"qualquer coisa","mola":{"efeito":"mola","passa_pct":5,"balancos":2,"amortece_pct":65,"chega_em_pct":50,"recua_pct":0}},
+{"id":"mola_solta","nome":"Mola solta","familia":"mola","grupo":"Chega com mola","uso":"O elemento de destaque da cena, um por vez.","duracao_s":1.2,"aplica_em":"qualquer coisa","mola":{"efeito":"mola","passa_pct":24,"balancos":4,"amortece_pct":52,"chega_em_pct":28,"recua_pct":0}},
+{"id":"elastico","nome":"Elástico","familia":"mola","grupo":"Chega com mola","uso":"Brincalhão: no máximo uma vez por vídeo.","duracao_s":1.5,"aplica_em":"qualquer coisa","mola":{"efeito":"mola","passa_pct":38,"balancos":6,"amortece_pct":42,"chega_em_pct":17,"recua_pct":0}},
+{"id":"estilingue","nome":"Estilingue","familia":"mola","grupo":"Chega com mola","uso":"Recua, dispara e passa: avião, míssil, seta que parte.","duracao_s":1.1,"aplica_em":"qualquer coisa","mola":{"efeito":"mola","passa_pct":12,"balancos":2,"amortece_pct":60,"chega_em_pct":58,"recua_pct":14}},
+{"id":"pendulo","nome":"Pêndulo","familia":"mola","grupo":"Chega com mola","uso":"Placa, medalha ou selo pendurado, no giro.","duracao_s":2.4,"aplica_em":"objeto","mola":{"efeito":"mola","passa_pct":62,"balancos":7,"amortece_pct":32,"chega_em_pct":11,"recua_pct":0},"soma":{"giro":-38},"comeca_em":{"y":46,"giro":38}},
+{"id":"quique","nome":"Quique","familia":"mola","grupo":"Chega com mola","uso":"Pino, caixa ou objeto que cai no mapa.","duracao_s":1.1,"aplica_em":"objeto","mola":{"efeito":"quique","altura_pct":24,"quiques":3,"amortece_pct":72},"soma":{"y":66},"comeca_em":{"y":-14}},
+{"id":"toque","nome":"Toque","familia":"mola","grupo":"Balança no lugar","uso":"A seta encosta no selo, um clique, uma batida da trilha.","duracao_s":0.5,"aplica_em":"objeto","mola":{"efeito":"toque","forca_pct":100,"balancos":3,"amortece_pct":62,"chega_em_pct":18},"soma":{"escala":14}},
+{"id":"gelatina","nome":"Gelatina","familia":"mola","grupo":"Balança no lugar","uso":"Balança mole: alerta, destaque, erro engraçado.","duracao_s":1.1,"aplica_em":"objeto","mola":{"efeito":"toque","forca_pct":100,"balancos":6,"amortece_pct":35,"chega_em_pct":9},"soma":{"escala":16}},
+{"id":"tremor","nome":"Tremor","familia":"mola","grupo":"Balança no lugar","uso":"Impacto: explosão, porta, carimbo pesado. Força pequena.","duracao_s":0.6,"aplica_em":"câmera","mola":{"efeito":"tremor","forca_pct":100,"vezes":9,"amortece_pct":90,"semente":1},"soma":{"x":2.2,"y":2.4}},
+{"id":"respiro","nome":"Respiro","familia":"mola","grupo":"Balança no lugar","uso":"Objeto parado que continua vivo.","duracao_s":4,"aplica_em":"objeto","mola":{"efeito":"respiro","forca_pct":100,"ciclos":1},"soma":{"escala":4}},
+{"id":"encaixe","nome":"Encaixe","familia":"mola","grupo":"Chega com mola","uso":"Peça que trava no lugar: quebra-cabeça, território, aba.","duracao_s":0.7,"aplica_em":"qualquer coisa","mola":{"efeito":"mola","passa_pct":4,"balancos":1,"amortece_pct":60,"chega_em_pct":70,"recua_pct":0}},
+{"id":"quique_leve","nome":"Quique leve","familia":"mola","grupo":"Chega com mola","uso":"Queda mais séria: moeda, carimbo, ficha.","duracao_s":0.8,"aplica_em":"objeto","mola":{"efeito":"quique","altura_pct":9,"quiques":2,"amortece_pct":72},"soma":{"y":66},"comeca_em":{"y":-14}},
+{"id":"uniao_sovietica","nome":"União Soviética","familia":"contínuo","uso":"A câmera da abertura da Crimeia: chega, gira, sai para o país inteiro e segue entrando devagar, sem parar em nenhuma emenda.","duracao_s":11.5,"aplica_em":"câmera","comeca_em":{"x":0,"y":0,"zoom":0,"giro":0,"inclinacao":0},"movimentos":[{"nome":"Chega na Crimeia","inicio_s":1,"duracao_s":2.6,"curva":"pico_suave","soma":{"x":-2.4,"y":16.7,"zoom":1.85,"giro":32,"inclinacao":16},"xy":{"fator":1,"passo":"(1 - 2^(-1.85*p)) / (1 - 2^(-1.85))"}},{"nome":"Gira com a seta","inicio_s":2.7,"duracao_s":2.5,"curva":"easy_ease","soma":{"x":4.4,"y":-1.4,"zoom":-0.1,"giro":-60,"inclinacao":8},"xy":{"fator":0.27739,"passo":"(1 - 2^(0.1*p)) / (1 - 2^(0.1))"}},{"nome":"Sai para o país","inicio_s":4.2,"duracao_s":3.2,"curva":"pico_suave","soma":{"x":136.2,"y":-152,"zoom":-3.55,"giro":26,"inclinacao":-22},"xy":{"fator":0.2973,"passo":"(1 - 2^(3.55*p)) / (1 - 2^(3.55))"}},{"nome":"Entra devagar","inicio_s":6.3,"duracao_s":5.2,"curva":"geo","soma":{"x":0.4,"y":-0.7,"zoom":0.2,"giro":7,"inclinacao":2},"xy":{"fator":3.4822,"passo":"(1 - 2^(-0.2*p)) / (1 - 2^(-0.2))"}}],"emendas":["1→2 contínua, sobrepõe 0.9 s, continuidade 46.7 %","2→3 contínua, sobrepõe 1 s, continuidade 72.9 %","3→4 contínua, sobrepõe 1.1 s, continuidade 54.9 %"]},
+{"id":"camera_3d","nome":"Câmera 3D","familia":"contínuo","uso":"Feita a partir das medidas do Reel do @russodev (DHV6fHnvTTq): controles encadeados, o próximo começa antes de o anterior acabar.","duracao_s":15.6,"aplica_em":"câmera","comeca_em":{"x":0,"y":0,"zoom":0},"movimentos":[{"nome":"Câmera","inicio_s":0,"duracao_s":2.95,"curva":"freio_longo","soma":{"x":100},"xy":{"fator":1,"passo":"p"}},{"nome":"Controle 1","inicio_s":1.67,"duracao_s":3.44,"curva":"cubic-bezier(0.96, 0, 0.06, 1)","soma":{"zoom":-1.93}},{"nome":"Controle 2","inicio_s":4.5,"duracao_s":4.08,"curva":"cubic-bezier(0.64, 0, 0.3, 1)","soma":{"y":225},"xy":{"fator":3.8106,"passo":"p"}},{"nome":"Entra devagar","inicio_s":7.9,"duracao_s":7.7,"curva":"geo","soma":{"zoom":0.63}}],"emendas":["1→2 respira, sobrepõe 1.28 s, continuidade 3.9 %","2→3 respira, sobrepõe 0.61 s, continuidade 2.4 %","3→4 contínua, sobrepõe 0.68 s, continuidade 23.3 %"]},
+{"id":"tres_passos","nome":"Três passos","familia":"contínuo","uso":"A→B→C→D sem parar em nenhum: serve para qualquer coisa que passa por pontos.","duracao_s":3.5,"aplica_em":"qualquer coisa","comeca_em":{"percurso":0},"movimentos":[{"nome":"A → B","inicio_s":0,"duracao_s":1.5,"curva":"pico_suave","soma":{"percurso":100}},{"nome":"B → C","inicio_s":1,"duracao_s":1.5,"curva":"pico_suave","soma":{"percurso":100}},{"nome":"C → D","inicio_s":2,"duracao_s":1.5,"curva":"pico_suave","soma":{"percurso":100}}],"emendas":["1→2 contínua, sobrepõe 0.5 s, continuidade 19.1 %","2→3 contínua, sobrepõe 0.5 s, continuidade 19.1 %"]},
+{"id":"voo","nome":"Voo em camadas","familia":"contínuo","uso":"Um voo só, com viagem, altura e giro em curvas separadas e uma deriva no fim.","duracao_s":7,"aplica_em":"câmera","comeca_em":{"x":0,"y":0,"zoom":0,"giro":0},"movimentos":[{"nome":"Viagem","inicio_s":0,"duracao_s":3.4,"curva":"pico_suave","soma":{"x":150,"y":-26},"xy":{"fator":1,"passo":"p"}},{"nome":"Sobe e desce","inicio_s":0,"duracao_s":3.4,"curva":{"efeito":"toque","forca_pct":100,"balancos":1,"amortece_pct":60,"chega_em_pct":50},"soma":{"zoom":-1.4}},{"nome":"Giro","inicio_s":0.6,"duracao_s":3.8,"curva":"geo","soma":{"giro":24}},{"nome":"Deriva","inicio_s":2.6,"duracao_s":4.4,"curva":"geo","soma":{"zoom":0.35}}],"emendas":["3→4 contínua, sobrepõe 1.8 s, continuidade 77.3 %"]},
+{"id":"impacto","nome":"Impacto","familia":"contínuo","uso":"Aproxima, treme na chegada e continua entrando: bomba, queda, notícia forte.","duracao_s":5.5,"aplica_em":"câmera","comeca_em":{"x":0,"y":0,"zoom":0,"giro":0},"movimentos":[{"nome":"Aproxima","inicio_s":0,"duracao_s":1.6,"curva":"pico","soma":{"zoom":1.5,"giro":6}},{"nome":"Treme","inicio_s":0.86,"duracao_s":0.7,"curva":"tremor","soma":{"x":2,"y":2.2},"xy":{"fator":0.35355,"passo":"p"}},{"nome":"Deriva","inicio_s":0.9,"duracao_s":4.6,"curva":"geo","soma":{"zoom":0.35,"giro":3}}],"emendas":["1→2 funde, sobrepõe 0.74 s, continuidade 90.1 %"]},
+{"id":"selo","nome":"Selo com mola","familia":"contínuo","uso":"Entrada de selo, pino ou ícone: tamanho, posição e giro saem em quadros diferentes, então nada chega junto e duro.","duracao_s":1.63,"aplica_em":"objeto","comeca_em":{"y":40,"escala":0,"giro":-20,"opacidade":0},"movimentos":[{"nome":"Aparece","inicio_s":0,"duracao_s":0.2,"curva":"suave","soma":{"opacidade":100}},{"nome":"Cresce","inicio_s":0,"duracao_s":0.9,"curva":"mola","soma":{"escala":100}},{"nome":"Assenta","inicio_s":0.07,"duracao_s":0.9,"curva":"mola_discreta","soma":{"y":10}},{"nome":"Endireita","inicio_s":0.13,"duracao_s":1.5,"curva":{"efeito":"mola","passa_pct":34,"balancos":5,"amortece_pct":45,"chega_em_pct":20,"recua_pct":0},"soma":{"giro":20}}]},
+{"id":"titulo","nome":"Título","familia":"contínuo","uso":"Texto que sobe com mola discreta e segue crescendo de leve enquanto é lido.","duracao_s":4.75,"aplica_em":"objeto","comeca_em":{"y":60,"escala":96,"opacidade":0},"movimentos":[{"nome":"Aparece","inicio_s":0,"duracao_s":0.35,"curva":"suave","soma":{"opacidade":100}},{"nome":"Sobe","inicio_s":0,"duracao_s":0.9,"curva":"mola_discreta","soma":{"y":-10}},{"nome":"Deriva","inicio_s":0.35,"duracao_s":4.4,"curva":"geo","soma":{"escala":5}}],"emendas":["2→3 contínua, sobrepõe 0.55 s, continuidade 52.8 %"]},
+{"id":"dispara_e_deriva","nome":"Dispara e deriva","familia":"contínuo","uso":"Chega rápido e nunca congela: cartão, foto, número que fica na tela.","duracao_s":5,"aplica_em":"objeto","comeca_em":{"x":18,"escala":100},"movimentos":[{"nome":"Dispara","inicio_s":0,"duracao_s":1.2,"curva":"pico","soma":{"x":58}},{"nome":"Deriva","inicio_s":0.6,"duracao_s":4.4,"curva":"geo","soma":{"x":7,"escala":4}}],"emendas":["1→2 contínua, sobrepõe 0.6 s, continuidade 40.3 %"]}
+]
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600&family=Source+Code+Pro:wght@400;500&display=swap">
+<style>
+/* Organização em painéis */
+:root{--bg:#121213;--panel:#1c1c1e;--panel2:#29292c;--inset:#18181a;--line:#2e2e32;--line2:#3c3c41;--fg:#e6e6e8;--mut:#a3a3a9;
+--blue:#3a9bff;--yel:#ffd24a;--grn:#8bd450;--red:#ff7b6b;--sel:#173f6b;--selb:#2f6db0;
+--sans:"Source Sans 3","Helvetica Neue",Arial,sans-serif;--mono:"Source Code Pro",Menlo,Consolas,monospace;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.4 var(--sans);padding:max(12px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+::selection{background:var(--selb);color:#fff}
+h1,h2,h3,p{margin:0}
+.app{height:100%;min-height:520px;display:flex;flex-direction:column;gap:16px}
+.sp{flex:1}
+.mut{color:var(--mut)}
+button,select,input,textarea{font:inherit;color:inherit}
+button.b,select,input:not([type=range]):not([type=checkbox]){background:var(--panel2);color:var(--fg);border:1px solid var(--line2);border-radius:6px;font-size:13px;height:30px;padding:0 12px}
+button.b{cursor:pointer;white-space:nowrap;transition:background-color .15s,border-color .15s}
+button.b:hover,select:hover{background:#333337}
+button.b.on{background:var(--sel);border-color:var(--selb);color:#fff}
+button.b.forte{background:var(--yel);border-color:var(--yel);color:#17140a;font-weight:600}
+button.b.forte:hover{background:#ffdf7d;border-color:#ffdf7d}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,#cv:focus-visible,.del:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+summary{cursor:pointer;color:var(--mut);font-size:13px;width:max-content}
+summary:hover{color:var(--fg)}
+.tit{font:600 15px/1.2 var(--sans);color:#fff}
+* {scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+
+/* escolha: família e movimentos */
+.cima{display:flex;flex-direction:column;gap:10px;flex:none}
+.topo{position:relative;display:flex;align-items:center;gap:8px}
+.abas{display:inline-flex;gap:2px;padding:3px;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.abas button{background:none;border:0;border-radius:6px;height:30px;padding:0 14px;font-size:14px;color:var(--mut);cursor:pointer;white-space:nowrap;transition:background-color .15s,color .15s}
+.abas button:hover{color:#fff}
+.abas button[aria-selected=true]{background:var(--panel2);color:#fff;box-shadow:0 1px 2px #0007}
+#nMinhas{color:var(--mut)}
+.escolha{position:relative}
+.chips{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-width:0}
+.chip{display:flex;align-items:center;gap:8px;flex:none;height:32px;background:none;border:1px solid transparent;border-radius:6px;padding:0 11px 0 8px;color:var(--mut);cursor:pointer;white-space:nowrap;transition:background-color .15s,color .15s}
+.chip:hover{background:var(--panel);color:var(--fg)}
+.chip.on{background:var(--sel);border-color:var(--selb);color:#fff}
+.chip svg{opacity:.75}.chip.on svg,.chip:hover svg{opacity:1}
+.chip svg,.item svg{flex:none;display:block}
+#maisChips{height:32px;background:none;border-color:var(--line2);color:var(--mut)}
+#maisChips:hover{background:var(--panel);color:var(--fg)}
+.del{color:var(--mut);padding:0 2px;cursor:pointer}
+.del.sure{color:var(--red)}
+.sv{display:flex;gap:6px}
+.sv input{width:170px}
+
+/* painéis */
+.painel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+.meio{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 352px;gap:16px;min-height:0}
+.graf{display:flex;flex-direction:column;gap:10px;min-height:0;padding:14px 14px 12px}
+.cabeca{display:flex;align-items:center;gap:12px;min-height:30px}
+.legenda{display:flex;align-items:baseline;gap:8px;min-width:0;font-size:13px;color:var(--mut);text-wrap:pretty;margin-top:-4px}
+.legenda i{flex:none;width:8px;height:8px;border-radius:50%;align-self:center}
+.graph{position:relative;flex:1;background:var(--inset);border:1px solid var(--line);border-radius:6px;min-height:0;min-width:0;overflow:hidden}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;outline:none}
+.bar{position:relative;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input[type=checkbox]{accent-color:var(--yel)}
+label.t{color:var(--mut);font-size:13px;display:inline-flex;gap:8px;align-items:center}
+#dur{width:62px;font-family:var(--mono);padding:0 8px}
+.seg{display:inline-flex;gap:2px;padding:2px;background:var(--inset);border:1px solid var(--line);border-radius:7px}
+.seg .b{height:26px;border:0;border-radius:5px;background:none;color:var(--mut);padding:0 12px}
+.seg .b:hover{background:none;color:#fff}
+.seg .b.on{background:var(--panel2);color:#fff;box-shadow:0 1px 2px #0007}
+.lado{display:flex;flex-direction:column;gap:16px;min-height:0;overflow-y:auto;overflow-x:hidden}
+.ver{display:flex;flex-direction:column;gap:14px;flex:none}
+.previa{position:relative;aspect-ratio:16/9;background:var(--inset);border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.previa canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:pointer}
+#anda{position:absolute;left:0;bottom:0;width:100%;height:3px;background:var(--blue);transform-origin:0 50%;transform:scaleX(0);pointer-events:none}
+#play{position:absolute;left:10px;bottom:12px;width:36px;height:36px;border:0;border-radius:50%;background:#000b;color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
+#play:hover{background:#000}
+#play .para,#play.on .vai{display:none}
+#play.on .para{display:inline}
+.oque{display:flex;flex-direction:column;gap:6px;min-width:0}
+.oque h1{font:600 20px/1.2 var(--sans);color:#fff;overflow-wrap:anywhere}
+.nomes{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px}
+.elo{background:none;border:0;padding:2px 0;font-size:13px;color:var(--blue);cursor:pointer;white-space:nowrap}
+.elo:hover{text-decoration:underline;text-underline-offset:3px}
+.oque p{color:var(--mut);text-wrap:pretty}
+.onde{margin-top:6px}
+.mexe{display:flex;flex-direction:column;gap:14px;flex:none}
+.mexe:not(:has(.mexe-corpo > :not([hidden]))){display:none}
+.mexe-corpo{display:flex;flex-direction:column;gap:16px}
+.mexe-corpo > :not([hidden]) ~ :not([hidden]){border-top:1px solid var(--line);padding-top:14px}
+.cx,.fino>div{display:flex;flex-direction:column;gap:10px}
+.fino>div{padding-top:12px}
+.linha{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--mut);font-size:13px}
+.linha [data-t=solta]{color:var(--yel)}.linha [data-t=exagerada]{color:var(--red)}
+.desl{display:grid;grid-template-columns:112px minmax(0,1fr) 44px;align-items:center;gap:8px;color:var(--fg);min-height:28px}
+.desl output{color:#fff;font:13px var(--mono);text-align:right;white-space:nowrap}
+.desl input{width:100%;height:20px;margin:0;accent-color:var(--yel)}
+.pontas{display:flex;justify-content:space-between;margin:-8px 52px 0 120px;font-size:12px;color:var(--mut)}
+.nota{font-size:13px;color:var(--mut);text-wrap:pretty}
+.emenda{display:grid;grid-template-columns:9px 42px 1fr auto;gap:8px;align-items:center;width:100%;background:none;border:0;padding:4px;font-size:13px;text-align:left;cursor:pointer;border-radius:4px}
+.emenda:hover{background:var(--panel2)}
+.emenda i{width:9px;height:9px;border-radius:50%}
+.emenda span:last-child{color:var(--mut)}
+.campos{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px}
+.campos label{display:grid;grid-template-columns:minmax(0,1fr) 56px 10px;align-items:center;gap:6px;font-size:13px;color:var(--mut)}
+.campos input{width:56px;font-family:var(--mono);padding:0 6px!important;height:28px!important}
+#movNome{flex:1;min-width:0}
+.acoes{display:flex;gap:8px;flex-wrap:wrap}
+
+/* janelas */
+.tip{position:absolute;pointer-events:none;background:#000d;color:#fff;font:400 12px/1.2 var(--mono);padding:5px 7px;border-radius:4px;white-space:nowrap;z-index:5;max-width:calc(100% - 8px);overflow:hidden;text-overflow:ellipsis}
+.pop{position:absolute;z-index:9;background:var(--panel2);border:1px solid #4a4a50;border-radius:10px;box-shadow:0 10px 28px #000a}
+.todas{left:0;right:0;top:calc(100% + 6px);max-height:min(64vh,580px);overflow:auto;padding:6px 12px 12px;z-index:11}
+.todas h2{font:600 13px/1.2 var(--sans);color:var(--mut);padding:12px 8px 6px}
+.todas .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:2px}
+.item{display:grid;align-content:start;grid-template-columns:40px minmax(0,1fr);gap:0 12px;text-align:left;background:none;border:0;border-radius:6px;padding:8px;cursor:pointer}
+.item:hover{background:#38383c}
+.item.on{background:var(--sel)}
+.item svg{grid-row:1/3;margin-top:2px}
+.item b{font-weight:600;color:#fff}
+.item span{color:var(--mut);font-size:13px;line-height:1.35}
+.item.on span{color:#c9d8e8}
+.more{right:0;bottom:calc(100% + 6px);width:min(380px,100%);padding:14px;display:flex;flex-direction:column;gap:6px}
+.more h2{font:400 13px/1.2 var(--sans);color:var(--mut);margin-top:8px}
+.more h2:first-child{margin-top:0}
+.more .g{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.help{right:8px;top:8px;width:400px;max-width:calc(100% - 16px);max-height:calc(100% - 16px);overflow:auto;padding:10px 14px;font-size:13px}
+.help div{display:flex;justify-content:space-between;gap:14px;padding:2px 0}
+.help b{font:400 12px/1.5 var(--mono);color:var(--yel);text-align:right}
+.ia{right:0;top:calc(100% + 6px);width:min(400px,100%);padding:16px;display:flex;flex-direction:column;gap:8px;z-index:12}
+.ia h2{font:600 18px/1.2 var(--sans);color:#fff}
+.ia .ex{border-left:1px solid var(--yel);padding-left:10px;color:#fff}
+.ia textarea{width:100%;height:110px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px;font:12px/1.4 var(--mono);resize:vertical}
+.ia img{width:100%;display:block;border-radius:4px;background:var(--bg);margin:8px 0}
+#iaRes{font-size:13px;color:var(--mut);max-height:9.5em;overflow:auto;margin-bottom:8px}
+.dlg{position:absolute;z-index:8;background:var(--panel2);border:1px solid #4a4a50;border-radius:10px;padding:12px;width:284px;max-width:calc(100% - 12px);display:flex;flex-direction:column;gap:8px;box-shadow:0 10px 28px #000a}
+.dlg h2{font:600 14px/1.2 var(--sans)}
+.dlg .row{display:grid;grid-template-columns:62px 1fr 1fr;gap:6px;align-items:center;font-size:13px;color:var(--mut)}
+.dlg .row input{width:100%;font-family:var(--mono)}
+.dlg .hd{font-size:12px;color:var(--mut)}
+.dlg .err{color:var(--red);font-size:13px}
+#aviso{position:absolute;left:50%;top:34px;transform:translateX(-50%);z-index:7;width:max-content;max-width:calc(100% - 32px);background:#0b0b0cf2;color:#fff;border:1px solid #4a4a50;border-radius:8px;padding:8px 14px;pointer-events:none}
+#aviso:empty{display:none}
+.so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* painel estreito (ao lado da conversa, tablet): uma coluna, na ordem escolher, ver, puxar, ajustar */
+@media(max-width:900px){
+html,body{height:auto}
+.app{height:auto;min-height:0}
+.meio,.lado{display:contents}
+.ver{order:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:center}
+.graf{order:2}
+.mexe{order:3}
+.graph{flex:none;height:clamp(260px,46vh,460px)}
+}
+@media(max-width:560px){
+body{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
+.app{gap:12px}
+.painel{padding:12px}
+.ver{grid-template-columns:minmax(0,1fr);align-items:stretch}
+.campos{gap:8px}
+.ia{width:100%}
+}
+@media(max-width:600px){
+.topo{flex-wrap:wrap}
+.abas{flex:1 0 100%}
+.abas button{flex:1;padding:0 6px}
+.topo .sp{display:none}
+#salvar,#ia{flex:1}
+}
+@media(max-width:480px){
+.abas button{height:36px}
+.graph{height:clamp(240px,42vh,360px)}
+.b,.chip,#maisChips,select,input:not([type=range]):not([type=checkbox]){min-height:38px}
+#play{width:44px;height:44px}
+.cabeca{flex-wrap:wrap}
+#aviso{position:fixed;top:auto;bottom:20px;z-index:20}
+.desl{min-height:36px}
+.sv{width:100%}.sv input{flex:1;width:auto;min-width:0}
+}
+</style>
+</head>
+<body>
+<div class="app">
+ <div class="cima">
+  <header class="topo">
+    <nav class="abas" role="tablist" aria-label="Famílias de movimento">
+      <button role="tab" data-aba="curvas" aria-selected="true">Curvas</button>
+      <button role="tab" data-aba="mola" aria-selected="false">Mola</button>
+      <button role="tab" data-aba="continuo" aria-selected="false">Contínuo</button>
+      <button role="tab" data-aba="minhas" aria-selected="false">Minhas<span id="nMinhas"></span></button>
+    </nav>
+    <span class="sp"></span>
+    <button class="b" id="salvar">Salvar</button>
+    <button class="b forte" id="ia">Copiar para a IA</button>
+    <div class="pop ia" id="popia" role="dialog" aria-labelledby="iaTit" hidden>
+      <h2 id="iaTit">Copiado</h2>
+      <p id="iaTxt">Cole na conversa com a IA e diga onde usar. Por exemplo:</p>
+      <p class="ex" id="iaEx"></p>
+      <textarea id="iaCaixa" readonly hidden aria-label="Texto para a IA"></textarea>
+      <p class="mut" id="iaSt" role="status"></p>
+      <details id="iaVer"><summary>Ver o que a IA recebe</summary>
+        <img id="iaImg" alt="Imagem do gráfico aberto, com os números">
+        <p id="iaRes"></p>
+        <div class="acoes"><button class="b" id="iaImgC">Copiar imagem</button><button class="b" id="iaBx">Baixar imagem</button></div>
+      </details>
+    </div>
+  </header>
+
+  <div class="escolha">
+    <div class="chips" id="chips"></div>
+    <div class="pop todas" id="todas" hidden></div>
+  </div>
+ </div>
+
+  <main class="meio">
+    <section class="graf painel" aria-labelledby="titGraf">
+      <div class="cabeca">
+        <h2 class="tit" id="titGraf">Gráfico</h2>
+        <span class="sp"></span>
+        <div class="seg" role="group" aria-label="Tipo de gráfico"><button class="b" id="m-spd">Velocidade</button><button class="b" id="m-val">Valor</button></div>
+      </div>
+      <p class="legenda"><i id="legCor" hidden></i><span id="legenda"></span></p>
+      <div class="graph" id="gw">
+        <canvas id="cv" tabindex="0" role="application" aria-label="Gráfico de movimento: arraste chaves, alças amarelas e barras"></canvas>
+        <div class="tip" id="tip" hidden></div>
+        <div id="aviso" role="status"></div>
+        <div class="dlg" id="dlg" hidden>
+          <h2>Velocidade da chave</h2>
+          <div class="row"><span>Tempo</span><input id="d-q" inputmode="numeric" aria-label="Tempo em quadros"><span class="hd">quadro</span></div>
+          <div class="row"><span>Valor</span><input id="d-v" inputmode="decimal" aria-label="Valor"><span class="hd">%</span></div>
+          <div class="row"><span></span><span class="hd">Velocidade %/s</span><span class="hd">Influência %</span></div>
+          <div class="row"><span>Entrada</span><input id="d-is" inputmode="decimal" aria-label="Velocidade de entrada"><input id="d-ii" inputmode="decimal" aria-label="Influência de entrada"></div>
+          <div class="row"><span>Saída</span><input id="d-os" inputmode="decimal" aria-label="Velocidade de saída"><input id="d-oi" inputmode="decimal" aria-label="Influência de saída"></div>
+          <label class="t"><input id="d-c" type="checkbox">Contínua (entrada e saída juntas)</label>
+          <div class="err" id="d-e" hidden></div>
+          <div class="acoes" style="justify-content:flex-end"><button class="b" id="d-x">Cancelar</button><button class="b on" id="d-ok">OK</button></div>
+        </div>
+        <div class="pop help" id="help" hidden>
+          <div><span>Criar chave na curva</span><b>Cmd+clique ou duplo clique</b></div>
+          <div><span>Abrir velocidade da chave</span><b>duplo clique na chave</b></div>
+          <div><span>Linear / Auto Bézier</span><b>Cmd+clique na chave</b></div>
+          <div><span>Separar as alças de uma chave</span><b>Alt+arrastar a alça</b></div>
+          <div><span>Travar no eixo</span><b>Shift+arrastar</b></div>
+          <div><span>Mudar a mola</span><b>arrastar os losangos no gráfico de valor</b></div>
+          <div><span>Emendar movimentos</span><b>arrastar as barras da faixa</b></div>
+          <div><span>Mola só em uma chegada</span><b>marque a chave e clique na mola</b></div>
+          <div><span>Curva só em um trecho</span><b>marque a chave e Alt+clique na curva</b></div>
+          <div><span>Selecionar várias</span><b>arrastar no vazio, Shift+clique</b></div>
+          <div><span>Selecionar todas / nenhuma</span><b>Cmd+A / Esc</b></div>
+          <div><span>Ver todos os movimentos</span><b>Esc, ou clique em "tudo"</b></div>
+          <div><span>Apagar</span><b>Delete</b></div>
+          <div><span>Easy Ease / In / Out</span><b>F9 / Shift+F9 / Cmd+Shift+F9</b></div>
+          <div><span>Mover 1 quadro (10 com Shift)</span><b>Alt+← →</b></div>
+          <div><span>Tocar / parar</span><b>Espaço</b></div>
+          <div><span>Quadro anterior / próximo</span><b>← →</b></div>
+          <div><span>Chave anterior / próxima</span><b>J / K</b></div>
+          <div><span>Rolar o gráfico</span><b>rolagem, ou Espaço+arrastar</b></div>
+          <div><span>Zoom no tempo / na altura</span><b>Alt / Cmd + rolagem</b></div>
+        </div>
+      </div>
+      <div class="bar">
+        <label class="t">Duração <input id="dur" inputmode="decimal" value="3" aria-label="Duração em segundos"> s</label>
+        <span class="sp"></span>
+        <button class="b" id="und" title="Cmd+Z">Desfazer</button>
+        <button class="b" id="mb">Mais opções</button>
+        <div class="pop more" id="more" hidden>
+          <h2>Chave marcada (ou todas)</h2>
+          <div class="g"><button class="b" id="e-both" title="F9">Easy Ease</button><button class="b" id="e-in" title="Shift+F9">Ease In</button><button class="b" id="e-out" title="Cmd+Shift+F9">Ease Out</button><button class="b" id="k-lin">Linear</button><button class="b" id="k-auto">Auto Bézier</button><button class="b" id="k-hold">Hold</button><button class="b" id="k-split">Separar alças</button><button class="b" id="edit" title="Cmd+Shift+K">Editar valores</button></div>
+          <h2>Curva</h2>
+          <div class="g"><button class="b" id="mir" title="Troca arranque por freio">Espelhar</button><button class="b" id="red" title="Cmd+Shift+Z">Refazer</button><button class="b" id="copy">Copiar só os números</button></div>
+          <h2>Gráfico</h2>
+          <div class="g"><button class="b" id="fita" title="Mostra a curva inteira">Enquadrar tudo</button><button class="b" id="fits">Enquadrar a chave</button><button class="b" id="ref" title="Mostra o outro gráfico apagado ao fundo">Referência</button><button class="b" id="snap" title="Encaixa no cursor, no zero e nas outras barras">Encaixe</button><button class="b" id="az">Zoom automático</button></div>
+          <h2>Tocar</h2>
+          <div class="g"><button class="b" id="loop">Repetir</button><label class="t">Quadros/s<select id="fps"><option>24</option><option>25</option><option selected>30</option><option>60</option></select></label><button class="b" id="hb">Atalhos</button></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="lado" aria-label="Painel do movimento">
+      <section class="ver painel" aria-label="Movimento">
+        <div class="previa"><canvas id="pv" aria-label="Prévia do movimento"></canvas><i id="anda"></i><button id="play" aria-label="Tocar" title="Tocar (Espaço)"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path class="vai" d="M4.5 2.6v10.8L13.2 8z"/><path class="para" d="M4 3h3v10H4zM9 3h3v10H9z"/></svg></button></div>
+        <div class="oque">
+          <div class="nomes"><h1 id="nome"></h1><button class="elo" id="original" hidden>voltar ao original</button></div>
+          <p id="uso"></p>
+          <label class="t onde">O que se move <select id="alvo"><option value="livre">qualquer coisa</option><option value="objeto">um objeto</option><option value="camera">a câmera do mapa</option></select></label>
+        </div>
+      </section>
+      <section class="mexe painel" aria-labelledby="titAjus">
+        <h2 class="tit" id="titAjus">Ajustes</h2>
+        <div class="mexe-corpo">
+        <section class="cx" id="sMov" hidden>
+          <div class="linha"><input id="movNome" maxlength="40" aria-label="Nome do movimento"><button class="b" id="verTudo" title="Esc">Ver tudo</button></div>
+          <div id="casaMov"></div>
+          <div class="acoes"><button class="b" id="apagaMov">Apagar este movimento</button></div>
+        </section>
+        <section class="cx" id="sMola" hidden>
+          <div id="molaCampos"></div>
+          <div class="linha" id="molaAviso"><span id="molaTemp"></span><button class="b" id="molaEq" title="Volta para uma mola no ponto, nesta duração">Equilibrar</button></div>
+        </section>
+        <section class="cx" id="sCont" hidden>
+          <div id="contCx"><label class="desl" title="Menor velocidade entre dois movimentos, em % do pico menor"><span>Continuidade</span><input type="range" id="contR" min="0" max="80" step="1"><output id="contV"></output></label><div class="pontas"><span>para</span><span>não para</span></div></div>
+          <p class="nota" id="contNada" hidden></p>
+          <div class="acoes"><button class="b" id="maisMov" title="Entra já emendado no anterior">+ Movimento</button><button class="b" id="maisDer" title="Soma um andar lento no fim, para a cena não congelar">Não parar no fim</button></div>
+        </section>
+        <details class="fino" id="fino" hidden><summary>Ajuste fino</summary>
+          <div>
+            <div id="casaFino"><div id="movCx"><p class="nota" id="movTit"></p><div class="campos" id="movCampos"></div></div></div>
+            <div class="cx" id="molaMais"><div id="molaCampos2"></div><p class="nota" id="molaNota"></p><div class="acoes"><button class="b" id="molaTira">Tirar a mola</button></div></div>
+            <div class="cx" id="contMais"><div id="contLista"></div><label class="t" title="Ligado: cada movimento chega na mesma hora e só começa antes. Desligado: ele anda inteiro."><input type="checkbox" id="contFix" checked>Manter a hora em que cada um chega</label></div>
+          </div>
+        </details>
+        </div>
+      </section>
+    </aside>
+  </main>
+</div>
+<div class="so-leitor" id="leitura"></div>
+<script src="curvas.js"></script>
+<script src="mapa.js"></script>
+<script src="editor.js"></script>
+</body>
+</html>

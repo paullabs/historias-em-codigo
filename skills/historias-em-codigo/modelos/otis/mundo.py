@@ -1,0 +1,77 @@
+# mundo.py : cenarios do Otis
+from industria import *; from guincho3 import *; import plano, paris as PR, joias as JO, verde as VD; from mundo_z import zB; from plano import zp,abre,abreM,zloja,CORTE
+def feira(cl,zf=zp,af=abre,corta=9999,palc=True):
+    a,b=plano.CLIPES[cl]['q']; palacio(); palco3(); elevador3(zf,af,a,b,corta); contorna(caixa('fx',(5.2,.06,.95),(0,-.46,12.15),mtex('fxm','lona',(.9,.9),rug=.9,tinta='#2F63B8',cor_mul=1.6),bis=.01),3.6); [caixa('fxp',(.10,.10,1.2),(s*1.75,-.34,11.9),MC()) for s in (-1,1)]
+    for s in (-1,1): [(torno('vaso',[(.001,0),(.26,0),(.36,.46),(.40,.52),(.30,.52),(.25,.44),(.001,.44)],(s*8.6,y,0),mat('vasoP','#E8EEF4',rug=.6),n=22),folhas((s*8.6,y,.48),i)) for i,y in enumerate((-8,-2,4,10))]
+    letreiro('NOVA YORK 1854',(0,-.50,12.15),4.7,alt=.62); cl=='D' and letreiro('FEIRA DE NOVA YORK',(0,-2.27,.22),5.4,alt=.30)
+    JO.lampiao((2.7,-1.7,.44),s=1.3); JO.rolo_corda((-2.6,1.4,.44),.26,1.2); JO.engrenagem((2.5,1.3,.66),.24,16,.07,(math.pi/2-.25,0,.3))
+def folhas(p,s=0): VD.capim(np.array([p],float),np.array([1.0]),s+3,('#3E8A44','#5CA850','#2F6E3A','#8AC45E'),(30,38),.034,.05)
+def folhas_v1(p,s=0):
+    r=np.random.default_rng(s+3); m=mat('folha','#4E9A4E',rug=.7,esp=.3); m2=mat('folha2','#79BE5A',rug=.7)
+    for i in range(16): a=i*2.4+r.uniform(-.2,.2); L_=r.uniform(.7,1.15); e=r.uniform(.5,1.15); P=[np.array([math.cos(a)*L_*t*math.cos(e*(1-.9*t)),math.sin(a)*L_*t*math.cos(e*(1-.9*t)),L_*(math.sin(e)*t*1.4-t*t*.75)]) for t in np.linspace(0,1,7)]; n=np.array([-math.sin(a),math.cos(a),0]); V=[]; [V.extend([tuple(np.array(p)+q-n*.11*math.sin(math.pi*min(t+.08,1))),tuple(np.array(p)+q+n*.11*math.sin(math.pi*min(t+.08,1)))]) for q,t in zip(P,np.linspace(0,1,7))]; malha('fo',V,[(2*k,2*k+1,2*k+3,2*k+2) for k in range(6)],(m,m2)[i%2],liso=True)
+def A(): feira('A')
+def D(): feira('D')
+def K(): feira('K',corta=CORTE)
+def M(): feira('M',zf=lambda q:5.17+.012*math.sin(q*.3),af=abreM,corta=766)
+def B():
+    mundo('ceu4_dia',amb='#A6B4F0',forca=.75,chao='#B0A0A8'); sol(plano.CLIPES['B']['sol'],1.5,'#FFE0B0',2.); luz((-2.6,-1.6,5.6),150,'#FFC878',.15,True); luz((2.8,-2.5,2.4),130,'#FFD8A0',.3); luz((0,-3,8),160,'#FFE8C8',.6); tj=mtex('tjB','paver',(.40,.40),alt='paver',fb=.6,rug=.9,tinta='#8CA0D0',cor_mul=1.25); md=MC(); [caixa('lado',(.3,14,14),(s*8,-5,7),tj,eixo=1,bis=0) for s in (-1,1)]
+    caixa('fun',(16,.3,14),(0,1.9,7),tj,eixo=0,bis=0); malha('ch',[(-8,-10,0),(8,-10,0),(8,1.8,0),(-8,1.8,0)],[(0,1,2,3)],mtex('chB','paver',(.45,.45),alt='paver',fb=.4,rug=.9,tinta='#C4CCE0',cor_mul=1.35),[(-8,-10),(8,-10),(8,1.8),(-8,1.8)])
+    for s in (-1,1):
+        caixa('laj',(6.6,3.4,.26),(s*(1.55+3.3),.2,3.07),TB('#E8C294',1.6),eixo=0,bis=.01); caixa('vig',(6.6,.22,.34),(s*(1.55+3.3),-1.42,2.90),md,eixo=0,bis=.03); [caixa('col',(.26,.26,14),(s*x,1.45,7),md,eixo=2,bis=.03) for x in (1.70,5.0)]; caixa('laj2',(6.6,3.4,.26),(s*(1.55+3.3),.2,6.9),TB('#E8C294',1.6),eixo=0,bis=.01); caixa('vig2',(6.6,.22,.34),(s*(1.55+3.3),-1.42,6.75),md,eixo=0,bis=.03)
+        jx=s*3.3; [(caixa('jan',(1.2,.1,1.5),(jx,1.74,z),mat('janB','#FFE9B8',emi=1.1),bis=0),juntas('jm',[((.08,.16,1.5),(jx+k*.6,1.70,z)) for k in (-1,0,1)]+[((1.3,.16,.08),(jx,1.70,z+k*.72)) for k in (-1,0,1)],md)) for z in (4.9,1.6)]
+    caixa('viga',(9,.4,.4),(0,0,8.6),md,eixo=0,bis=.04); contorna(torno('pol',[(.10,-.11),(.46,-.11),(.37,-.035),(.37,.035),(.46,.11),(.10,.11)],(0,.38,7.95),LT(),(0,math.pi/2,0),40),4.2); [contorna(caixa('sup',(.05,.20,.85),(k*.16,.38,8.2),FE3()),3.) for k in (-1,1)]
+    a,b=plano.CLIPES['B']['q']; v=vazio('pl'); chaves(v,'location',[(q,(0,0,zB(q))) for q in range(a-2,b+3)]); chaves(v,'rotation_euler',[(q,(0,.010*math.sin(q*.17)*(1 if q<266 else 0)+(.10*min(1,max(0,(q-284)/3.)) if q>=284 else 0),0)) for q in range(a-2,b+3)]); caixa('pi',(2.6,1.9,.16),(0,0,-.08),TB('#F0C890',1.8),pai=v,eixo=0,bis=.02); N.caixote((-.55,.15,0),(.85,.75,.75),.1,pai=v); N.caixote((-.5,.2,.75),(.6,.55,.5),-.15,pai=v); barril((.55,.2,0),v); barril((.95,.5,0),v,.9)
+    @pontos(20)
+    def inteira(q): return np.c_[np.zeros(20),np.zeros(20),np.linspace(zB(q)+2.35,7.95,20)]
+    @pontos(20)
+    def cima(q): t=max(q-266,0); u=np.linspace(0,1,20); A=.45*math.exp(-t*.04); return np.c_[A*np.sin(t*.42-u*2.2)*u**1.4*min(1,t/3),A*.5*np.cos(t*.35)*u**2*min(1,t/4),7.95-(7.95-6.25-.12*min(1,t/3))*u]
+    @pontos(16)
+    def baixo(q): t=max(q-266,0); a=zB(q)+2.35-(1.6*min(1,max(0,q-287)/7.)); u=np.linspace(0,1,16); f=(1-math.exp(-t*.10))*2.4*u; return np.c_[np.cumsum(np.sin(f))*.045,-.02*u*t**.5,a+np.cumsum(np.cos(f))*.045]
+    @pontos(26)
+    def volta(q): a=np.linspace(0,math.pi,14); u=np.linspace(0,1,13)[1:]; return np.r_[np.c_[np.zeros(14),.38-.38*np.cos(a),7.95+.38*np.sin(a)],np.c_[np.zeros(12),.76+.7*u,7.95-6.6*u]]
+    corda('ci',inteira,.060,vis=lambda q:q<266); corda('cc',cima,.060,vis=lambda q:q>=266); corda('cb',baixo,.060,vis=lambda q:q>=266); corda('cv',volta,.060)
+    for sx in (-1,1):
+        for sy in (-1,1):
+            @pontos(12)
+            def tira(q,sx=sx,sy=sy): f=1.6*min(1,max(0,q-287)/7.); u=np.linspace(0,1,12); z=zB(q); return np.c_[sx*1.22*(1-u),sy*.85*(1-u),z+(2.35-f)*u-.25*f*np.sin(math.pi*u)]
+            corda('ct',tira,.038)
+    [barril((s*4.6,-.2,3.2)) for s in (-1,1)]; N.caixote((3.9,.9,3.2),(.8,.7,.7),.2); N.caixote((-3.9,1.0,3.2),(.8,.7,.7),-.2); N.caixote((-3.2,.4,0),(.9,.8,.8),.2); barril((3.0,.6,0)); barril((3.6,.9,0))
+    JO.rolo_corda((-1.7,-3.6,0),.3,1.3); barril((-2.9,-3.3,0)); barril((-3.5,-2.9,0),None,.9); JO.lampiao((-2.9,-3.3,.68),s=1.2); JO.lampiao((-2.4,-1.1,3.2),s=1.2); JO.rolo_corda((2.2,-.9,3.2),.2,1.1); JO.engrenagem((-3.3,1.62,6.0),.42,20,.08)
+def C():
+    mundo('ceu4_dia',amb='#B4C4F0',forca=.85,chao='#C0A890'); sol(plano.CLIPES['C']['sol'],1.6,'#FFE0B0',2.); luz((-.9,.4,2.9),130,'#FFC878',.12,True); luz((2.6,-1.8,2.8),190,'#FFE0B0',.4); luz((-3,-2.5,2.8),150,'#E8D8FF',.4); tj=tinta3('#5E9FB4','paredeC',.85); [caixa('ripa',(.05,.03,5.2),(x,2.58,2.6),tinta3('#4C8A9E','ripaC',.85),bis=.005) for x in np.arange(-7.6,7.7,.62)]; caixa('rodape',(16,.06,.34),(0,2.57,.17),tinta3('#F2E6CC','rodC',.7),eixo=0,bis=.02); md=MC(); [caixa('lado',(.3,12,6),(s*6.2,-3,3),tj,eixo=1,bis=0) for s in (-1,1)]; fd=FD(); fe=mat('ferroE','#5E6678',rug=.4,met=.6,esp=.7)
+    caixa('fun',(16,.3,6),(0,2.75,3),tj,eixo=0,bis=0); malha('ch',[(-8,-9,0),(8,-9,0),(8,2.6,0),(-8,2.6,0)],[(0,1,2,3)],TB('#BCC4E4',1.75),[(-8,-9),(8,-9),(8,2.6),(-8,2.6)]); [caixa('vg',(.24,7,.30),(x,-.6,4.0),md,eixo=1,bis=.03) for x in (-3.6,-1.2,1.2,3.6)]; caixa('te',(16,7,.1),(0,-.6,4.25),TB('#A08470',1.2),eixo=0,bis=0)
+    for jx in (2.6,-4.2): caixa('jan',(1.7,.1,1.6),(jx,2.58,2.25),mat('janB','#FFF0C8',emi=1.1),bis=0); juntas('jm',[((.07,.16,1.6),(jx+k*.425,2.54,2.25)) for k in range(-2,3)]+[((1.8,.16,.07),(jx,2.54,2.25+k*.4)) for k in range(-2,3)],md)
+    caixa('banc',(2.4,.8,.12),(-2.9,2.0,.92),md,eixo=0,bis=.02); [caixa('pb',(.14,.6,.88),(-2.9+s*1.05,2.0,.44),md) for s in (-1,1)]; caixa('pain',(2.0,.05,1.0),(-2.9,2.56,1.95),md,eixo=0,bis=.02)
+    for i in range(7): caixa('fer',(.05,.05,.40+.08*(i%3)),(-3.7+i*.27,2.50,1.95),(md,fe)[i%2],bis=.01); caixa('fec',(.15,.06,.10),(-3.7+i*.27,2.49,2.18+.04*(i%3)),fe,bis=.01)
+    torno('en',[(.06,-.03),(.26,-.03),(.26,.03),(.06,.03)],(-2.2,1.9,1.26),fd,(1.2,0,.3),26); juntas('end',[((.07,.06,.07),(-2.2+.28*math.cos(a),1.9,1.26+.28*math.sin(a))) for a in np.linspace(0,6.28,13)[:-1]],fd); barril((-3.9,1.2,0)); N.caixote((3.6,1.9,0),(.9,.7,.7),.15); [caixa('cav',(.07,.07,2.1),(-.25+s*.62,1.62,1.0),md,(.10,s*.10,0),eixo=2) for s in (-1,1)]; caixa('cab',(1.5,.10,.07),(-.25,1.50,.86),md,eixo=0); torno('lamp',[(.02,.30),(.04,.18),(.24,.0),(.26,-.02),(.03,.10)],(-.9,.5,3.05),mat('lampv','#3E6A5A',rug=.5),n=28); torno('bul',[(.001,-.08),(.05,-.05),(.06,0),(.03,.06)],(-.9,.5,3.04),mat('bulb','#FFF0B8',emi=2.5),n=18); tubo('fio',[(-.9,.5,3.3),(-.9,.5,4.2)],.012,mat('fiol','#2A2430'),6)
+    md2=JO.MADE(); caixa('bf',(1.5,.62,.09),(-2.35,-1.05,.80),md2,eixo=0,bis=.015); [caixa('bp',(.10,.10,.76),(x,y,.38),md2,bis=.01) for x in (-3.0,-1.7) for y in (-1.28,-.82)]; JO.engrenagem((-2.05,-.98,1.04),.19,16,.06,(math.pi/2-.2,0,.35)); JO.engrenagem((-1.80,-1.14,.87),.12,12,.05,(0,0,0),JO.ACO()); JO.lampiao((-2.55,-1.05,.845),s=1.1); JO.chave((-2.2,-1.25,.86),(-math.pi/2,0,-1.1),1.1,JO.ACO()); JO.engrenagem((1.9,-.35,.36),.36,20,.08,(math.pi/2-.22,0,-.35)); JO.engrenagem((2.45,-.55,.26),.26,16,.08,(math.pi/2-.22,0,-.2),JO.ACO()); JO.rolo_corda((1.35,-1.15,0),.2,1.1)
+    import glob; tela('planta',sorted(glob.glob(os.path.dirname(os.path.abspath(__file__))+'/tex/planta_*.webp')),lambda q:q-318,(-.25,1.45,1.46),(1.70,1.23)); [contorna(caixa('mo',d,p,tinta3('#F0B43C','moldura',.5),bis=.01),3.4) for d,p in (((1.86,.08,.09),(-.25,1.45,2.11)),((1.86,.08,.09),(-.25,1.45,.81)),((.09,.08,1.40),(-1.14,1.45,1.46)),((.09,.08,1.40),(.64,1.45,1.46)))]
+
+def N1():
+    """loja de 1857 em corte: quatro andares e a cabine no meio"""
+    mundo('ceu4_ny',amb='#90A0F0',forca=.85,chao='#C89A8A'); sol(plano.CLIPES['N1']['sol'],2.2,'#FFEFD2',2.); tj=mtex('tj','tijolo',(.42,.42),alt='tijolo',fb=.5,rug=.9,tinta='#DCCCCC',cor_mul=1.1); cr=mat('cremeN','#F6E8D0',rug=.6); fd=FD(); H=3.3; cores=('#8FD0DC','#F6B49C','#A9D890','#C4AAE8','#F8D888'); [caixa('fim',(.3,3.4,17),(s*5.65,.85,8.2),tj,eixo=2,bis=.02) for s in (-1,1)]; [caixa('viz',(7.5,6,h),(s*9.8,2.4,h/2),mtex('vizT','arranha2',(.16,.16),rug=.9,tinta='#E8D8E0'),bis=.03) for s,h in ((-1,14.5),(1,19))]; malha('rua',[(-20,-30,-.13),(20,-30,-.13),(20,-.7,-.13),(-20,-.7,-.13)],[(0,1,2,3)],mtex('ruaL','paralele',(.5,.5),rug=.9,tinta='#E0D0C8'),[(-20,-30),(20,-30),(20,-.7),(-20,-.7)])
+    for k in range(5):
+        z=k*H; m=tinta3(cores[k],'pap%d'%k,.85); [caixa('rip',(.05,.03,H-.3),(x,2.31,z+H/2),tinta3('#FFF6E4','ripN',.8),bis=.005) for x in np.arange(-5.2,5.3,.8)]; caixa('fu',(11,.15,H),(0,2.4,z+H/2),m,eixo=0,bis=0); caixa('la',(11,3.2,.22),(0,.85,z-.02),mtex('piN','parquet',(.45,.45),alt='parquet',fb=.2,rug=.4,tinta='#D8D4EC',cor_mul=1.5),eixo=0,bis=0); caixa('fr',(11.2,.16,.42),(0,-.78,z+.02),cr,eixo=0,bis=.05); caixa('fr2',(11.2,.20,.07),(0,-.82,z+.20),fd,eixo=0,bis=.02); caixa('sn',(11,.20,.20),(0,2.25,z+H-.25),cr,eixo=0,bis=.05)
+        for s in (-1,1): caixa('pil',(.34,.34,H-.4),(s*1.45,-.62,z+H/2),cr,eixo=2,bis=.05); caixa('pil2',(.55,.40,H),(s*4.3,-.70,z+H/2),tj,eixo=2,bis=.02); luz((s*2.9,.6,z+2.6),46,'#FFE0A0',.15); torno('lus',[(.02,.4),(.02,.12),(.22,.0),(.20,-.10),(.001,-.14)],(s*2.9,.6,z+2.55),mat('globoN','#FFF2C8',emi=1.6),n=22); caixa('sup',(1.2,.5,.9),(s*3.2,1.8,z+.55),MD(),eixo=0,bis=.03); [torno('ob',[(.001,0),(.13,0),(.17,.16),(.07,.28),(.10,.34),(.001,.34)],(s*(2.85+j*.35),1.75,z+1.0),mat('ob%d'%((j+k)%4),('#3E8AC0','#D85A4A','#E8B83A','#5AA868')[(j+k)%4],rug=.3,esp=.6),n=18) for j in range(3)]
+        torno('mos',[(.75,-.03),(.88,-.03),(.88,.03),(.75,.03)],(0,2.28,z+1.5),fd,(math.pi/2,0,0),40)
+    for s in (-1,1): caixa('gui',(.10,.12,19),(s*1.18,.2,9),mat('ferroE','#5E6678',rug=.4,met=.6,esp=.7),eixo=2,bis=.01); dentes(s*1.13,-s,.2,18,fd,y=.2)
+    a,b=plano.CLIPES['N1']['q']; v=vazio('cab'); chaves(v,'location',[(q,(0,.2,zloja(q))) for q in range(a-2,b+3)]); W=tinta3('#E23A34','cabN',.35,0,.6); WI=tinta3('#FFF0D0','cabI',.6); caixa('pi',(2.05,1.5,.12),(0,0,-.06),W,pai=v,eixo=0,bis=.02); caixa('fu',(2.05,.07,2.45),(0,.72,1.22),WI,pai=v,eixo=2,bis=.01); caixa('es',(1.5,.03,1.1),(0,.67,1.55),mat('espN','#BFD8E8',rug=.15,met=.5,esp=.9),pai=v,bis=.02); caixa('te',(2.2,1.65,.16),(0,0,2.52),W,pai=v,eixo=0,bis=.04); caixa('fri',(2.3,.08,.20),(0,-.82,2.50),fd,pai=v,eixo=0,bis=.03); torno('co',[(.55,0),(.50,.18),(.25,.32),(.06,.38),(.06,.55),(.001,.56)],(0,0,2.6),fd,n=28,pai=v)
+    for s in (-1,1): caixa('mo',(.09,.09,2.5),(s*.99,-.70,1.22),fd,pai=v,eixo=2,bis=.02); caixa('ba',(.06,1.4,.06),(s*.99,0,.95),fd,pai=v,eixo=1,bis=.02); juntas('gr',[((.03,.03,.9),(s*.99,-.62+j*.2,.48)) for j in range(7)],fd,pai=v)
+    luz((0,-.2,2.2),20,'#FFE0A0',.1).parent=v; o=cil('cabo',.03,20,(0,0,12.8),mtex('corda','lona',(3,3),rug=.95,tinta='#E8C68A',cor_mul=1.5),n=10,pai=v)
+    PR.canteiro((-2.3,-3.0,-.13),1.4,4); PR.canteiro((2.4,-3.2,-.13),1.4,9); [PR.poste((s*3.3,-2.6,-.13)) for s in (-1,1)]
+def cidade_ny(cresce=True,seed=4,moderno=False):
+    r=np.random.default_rng(seed); L_=[]
+    for iy in range(7):
+        for ix in range(-5,6):
+            x=ix*13+(6.5 if iy%2 else 0)+r.uniform(-1.2,1.2); y=-8+iy*19; w,d=r.uniform(8,10.5),r.uniform(9,12); h=r.uniform(14,34)*(1+.12*iy)*(1.35 if r.random()<.25 else 1)
+            if abs(x)<6 and iy<2: continue
+            t=('vidraca' if moderno and r.random()<.6 else ('arranha','arranha2')[int(r.integers(2))]); ti=(None,'#FFE4C0','#D8E4FF','#FFD0C0')[int(r.integers(4))]; q0=990+int(r.uniform(0,34)+abs(ix)*2+iy*2) if cresce else None; L_.append(predio((x,y,0),w,d,h,t,ti,int(r.choice([0,1,2,3,4])),q0,seed=ix))
+    return L_
+def J1():
+    mundo('ceu4_ny',amb='#88A0F8',forca=.95,chao='#C8B0B8'); sol(plano.CLIPES['J1']['sol'],3.5,'#FFECCC'); malha('ch',[(-400,-120,0),(400,-120,0),(400,700,0),(-400,700,0)],[(0,1,2,3)],mtex('ruaN','paralele',(.16,.16),rug=.9,tinta='#D8C8CC',neblina=('#F0DDD8',90,420,1.)),[(-400,-120),(400,-120),(400,700),(-400,700)]); cidade_ny(); predio((0,34,0),13,13,62,'arranha','#FFE4C0',1,1004); r=np.random.default_rng(2); [PR.arv((s*5.4,-34+i*6,0),1.2,i+3) for s in (-1,1) for i in range(7)]
+def Z1():
+    """elevador de hoje: cabine de vidro subindo pela cidade"""
+    mundo('ceu4_dia',amb='#A8B8F8',forca=1.0,chao='#D8D0E0'); sol(plano.CLIPES['Z1']['sol'],2.6,'#FFF2DC'); a,b=plano.CLIPES['Z1']['q']; P=list(bpy.data.objects); cidade_ny(False,9,True); predio((-16,20,0),11,11,74,'vidraca',None,4); predio((15,26,0),12,12,88,'vidraca','#FFE4F0',1); malha('ch',[(-400,-120,0),(400,-120,0),(400,700,0),(-400,700,0)],[(0,1,2,3)],mtex('ruaZ','paralele',(.16,.16),rug=.9,tinta='#C8CCD8',neblina=('#DCE6F6',90,420,1.)),[(-400,-120),(400,-120),(400,700),(-400,700)]); g=vazio('cid',(0,14,0)); [setattr(o,'parent',g) for o in bpy.data.objects if o not in P and o is not g and o.parent is None]; chaves(g,'location',[(q,(0,14,-24-34*plano.s3((q-1050)/170.)-.03*(q-1063))) for q in range(a-2,b+3)])
+    br=mat('brancoZ','#F4F6FA',rug=.3,esp=.6); al=mat('alZ','#C4CEDC',rug=.25,met=.6,esp=.8); md=mtex('piZ','parquet',(.7,.7),alt='parquet',fb=.2,rug=.3,esp=.5,tinta='#FFE6C8',cor_mul=1.4); caixa('pi',(3.0,2.0,.12),(0,.1,-.06),md,eixo=0,bis=.02); caixa('te',(3.0,2.0,.16),(0,.1,2.75),br,bis=.03); torno('anel',[(.55,-.03),(.70,-.03),(.70,.02),(.55,.02)],(0,.1,2.66),mat('luzZ','#FFFFFF',emi=3.),n=48)
+    for s in (-1,1): caixa('pa',(.10,2.0,.16),(s*1.50,.1,.10),br,bis=.03); caixa('pa2',(.10,.10,2.7),(s*1.50,1.06,1.35),br,bis=.03); caixa('cr2',(.05,1.9,.06),(s*1.44,.1,1.0),al,bis=.02); caixa('mo',(.09,.09,2.7),(s*1.42,1.06,1.35),al,bis=.02); caixa('mf',(.14,.14,2.8),(s*1.50,-.92,1.38),al,bis=.03)
+    caixa('ro',(3.0,.08,.22),(0,1.06,.11),al,bis=.02); caixa('tr',(3.0,.08,.12),(0,1.06,2.62),al,bis=.02); tubo('cor',[(-1.36,.96,1.0),(1.36,.96,1.0)],.032,al,14); caixa('mm',(.05,.06,2.5),(0,1.06,1.35),al,bis=.01); caixa('bot',(.04,.36,1.0),(1.44,-.35,1.35),al,bis=.02); [torno('bo',[(.001,.02),(.04,.02),(.045,0)],(1.42,-.45+(i%2)*.18,1.05+i//2*.15),mat('btZ' if i!=7 else 'btZa','#FFFFFF' if i!=7 else '#FFC840',emi=.4 if i!=7 else 2.),(0,-math.pi/2,0),16) for i in range(10)]; luz((0,-1.4,2.3),50,'#FFF6E8',.4); luz((0,-3.,2.2),70,'#FFF6E8',.6)

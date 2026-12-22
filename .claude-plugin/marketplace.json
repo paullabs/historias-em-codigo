@@ -1,0 +1,8 @@
+{
+  "name": "historias-em-codigo",
+  "description": "Shorts de histórias com personagem 2D em mundo 3D, por código",
+  "owner": { "name": "LABS" },
+  "plugins": [
+    { "name": "historias-em-codigo", "source": "./", "description": "Cria Shorts, Reels e TikToks de histórias absurdas e reais: roteiro, voz, câmera, personagens, cenário 3D, legenda, música e render." }
+  ]
+}
