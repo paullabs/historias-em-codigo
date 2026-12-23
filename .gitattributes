@@ -1,0 +1,12 @@
+# linguagem do motor, na barra do GitHub
+*.hpp linguist-language=C++
+*.cpp linguist-language=C++
+docs/** linguist-documentation
+# fim de linha certo em cada sistema
+*.sh text eol=lf
+*.hpp text eol=lf
+*.cpp text eol=lf
+*.tsv text eol=lf
+*.bat text eol=crlf
+*.webp binary
+*.ttf binary
