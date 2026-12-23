@@ -1,10 +1,10 @@
 {
   "name": "historias-em-codigo",
-  "version": "1.0.0",
-  "description": "Shorts de histórias absurdas e reais com personagem 2D em mundo 3D, feitos por código no seu computador: motor, elenco, cenários, câmera, legenda, música e duas histórias prontas.",
+  "version": "2.0.0",
+  "description": "Shorts de histórias absurdas e reais com personagem 2D em mundo 3D, feitos em C++ no seu computador: motor, elenco, cenários, câmera, legenda, música e duas histórias prontas.",
   "author": { "name": "LABS" },
   "homepage": "https://github.com/paullabs/historias-em-codigo",
   "repository": "https://github.com/paullabs/historias-em-codigo",
   "license": "SEE LICENSE IN LICENSE",
-  "keywords": ["video", "shorts", "animation", "blender", "storytelling"]
+  "keywords": ["video", "shorts", "animation", "cpp", "storytelling"]
 }

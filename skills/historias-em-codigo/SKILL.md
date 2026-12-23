@@ -1,11 +1,11 @@
 ---
 name: historias-em-codigo
-description: Cria Shorts, Reels e TikToks de histórias absurdas e reais no estilo "palitinhos 2D em mundo 3D" (cabeça oval branca, contorno marrom, cenário 3D pintado, câmera que nunca para, legenda palavra por palavra), tudo por código, com Blender e Python, sem gerador de vídeo e sem crédito. Vem com o motor, o elenco, os cenários, a música e duas histórias prontas (Otis e a guerra dos emus). Use quando a pessoa pedir um short animado, uma história animada, "estilo Ricks Clips", "bonequinho 2D em cenário 3D", "faz igual ao do Otis", "igual ao dos emus", achar uma história absurda para virar vídeo, trocar personagem, cenário, câmera ou voz de uma história já feita, ou renderizar e corrigir uma cena.
+description: Cria Shorts, Reels e TikToks de histórias absurdas e reais no estilo "palitinhos 2D em mundo 3D" (cabeça oval branca, contorno marrom, cenário 3D pintado, câmera que nunca para, legenda palavra por palavra), tudo por código em C++, sem Blender, sem gerador de vídeo e sem crédito. Vem com o motor, o elenco, os cenários, a música e duas histórias prontas (Otis e a guerra dos emus). Use quando a pessoa pedir um short animado, uma história animada, "estilo Ricks Clips", "bonequinho 2D em cenário 3D", "faz igual ao do Otis", "igual ao dos emus", achar uma história absurda para virar vídeo, trocar personagem, cenário, câmera ou voz de uma história já feita, ou renderizar e corrigir uma cena.
 ---
 
 # Histórias em código
 
-`SKILL_DIR` é a pasta deste arquivo. Um comando faz tudo: `python3 "SKILL_DIR/historia.py"` (no Windows, `python`). Rode sem nada para ver a lista.
+`SKILL_DIR` é a pasta deste arquivo. Um comando faz tudo: `"SKILL_DIR/historia.sh"` (no Windows, `historia.bat`). Rode sem nada para ver a lista. Ele compila a história sozinho quando algo muda: cenário 3D, personagens, som e filme são C++ puro.
 
 O estilo está travado e medido. O seu trabalho é a história, os lugares, os gestos e a câmera. **Não mude o motor, o traço, a legenda nem a luz** sem a pessoa pedir.
 
@@ -15,16 +15,16 @@ Leia antes de desenhar: `referencias/PADRAO.md` (o estilo em números) e `refere
 
 Mostre o resultado e espere o "pode" nos passos marcados com ✋.
 
-1. **Computador.** `historia.py verificar`. Faltou algo? Diga o que é, que é grátis, e peça licença antes de instalar. Bibliotecas do Python: crie um ambiente (`python3 -m venv`) e use o Python dele em todos os comandos.
+1. **Computador.** `historia.sh verificar`. Só precisa de um compilador de C++ e do FFmpeg. Faltou algo? Diga o que é, que é grátis, e peça licença antes de instalar.
 2. **História ✋.** Ache histórias reais e absurdas, com a fonte de cada uma, ou use a que a pessoa trouxe. Confira nomes, datas e números na fonte. Escreva em até 90 palavras (uns 35 a 40 s), no molde do `ROTEIRO.md`.
-3. **Projeto.** `historia.py nova NOME`. O modelo `simples` é curto e comentado: é o melhor ponto de partida. `--de otis` e `--de emus` mostram histórias inteiras: consulte para copiar um gesto, um objeto ou um movimento de câmera.
-4. **Voz ✋.** Escreva `roteiro.tsv`, uma frase por linha. Peça para a pessoa gravar com a própria voz, rápido e sem pausa. Depois `historia.py voz NOME gravacao.m4a`. Ele devolve o quadro de cada palavra: é com ele que você marca a câmera, a expressão e o efeito. Ponha em `plano.py` o `NQ` que ele mandar.
-5. **Cenas.** Uma ideia por cena, de 2 a 5 s. Escreva nesta ordem: `plano.py` (câmera e trocas), `mundo.py` (lugares), `cena2d.py` (personagens), `som/cena.py`.
-6. **Prova ✋.** `historia.py prova NOME A:20,60 B:150` e **abra a imagem `prova.jpg`**. Confira a lista abaixo, corrija e repita. Leva segundos; o filme inteiro leva muito mais.
-7. **Rascunho ✋.** `historia.py medir NOME`, `historia.py som NOME` e `historia.py rascunho NOME`. Assista em folhas de quadros, com atenção às trocas de cena.
-8. **Final.** `historia.py final NOME`. Errou uma cena? `--so B` refaz só ela.
+3. **Projeto.** `historia.sh nova NOME`. O modelo `simples` é curto e comentado: é o melhor ponto de partida. `--de otis` e `--de emus` mostram histórias inteiras: consulte para copiar um gesto, um objeto ou um movimento de câmera.
+4. **Voz ✋.** Escreva `roteiro.tsv`, uma frase por linha. Peça para a pessoa gravar com a própria voz, rápido e sem pausa. Depois `historia.sh voz NOME gravacao.m4a`. Ele devolve o quadro de cada palavra: é com ele que você marca a câmera, a expressão e o efeito. Ponha em `plano.hpp` o `NQ` que ele mandar. Antes de ter a voz, a legenda é a do modelo: escreva a sua em `som/legendas.tsv` (quadro inicial, quadro final e texto, separados por tab). O comando `voz` refaz esse arquivo.
+5. **Cenas.** Uma ideia por cena, de 2 a 5 s. Escreva nesta ordem: `plano.hpp` (câmera e trocas), `lugares.hpp` (cenário), `personagens.hpp`, `som.hpp`.
+6. **Prova ✋.** `historia.sh prova NOME A:20,60 B:150` e **abra a imagem `prova.jpg`**. Peça também o quadro de cada troca de cena. Confira a lista abaixo, corrija e repita. Leva segundos; o filme inteiro leva muito mais.
+7. **Rascunho ✋.** `historia.sh medir NOME`, `historia.sh som NOME` e `historia.sh rascunho NOME`. Assista em folhas de quadros, com atenção às trocas de cena.
+8. **Final.** `historia.sh final NOME`. Errou uma cena? `--so B` refaz só ela.
 
-Renders longos: rode em segundo plano. Se cair, o mesmo comando continua de onde parou.
+Renders longos: rode em segundo plano. Se cair, o mesmo comando continua de onde parou. O render usa o computador inteiro: para deixar parte livre, `NUCLEOS=6` antes do comando.
 
 ## Olhe a prova e responda
 
@@ -37,11 +37,12 @@ Renders longos: rode em segundo plano. Se cair, o mesmo comando continua de onde
 ## Regras que não mudam
 
 - **Personagem é sempre desenho 2D** dentro do cenário 3D. Nunca modele boneco em 3D.
-- **A câmera nunca para** e chega na palavra importante. `historia.py medir` acusa trecho parado.
+- **A câmera nunca para** e chega na palavra importante. `historia.sh medir` acusa trecho parado.
 - **O olho vai primeiro, a cabeça depois** (`olhar`). A expressão troca seco e exagerada: a tela é pequena.
 - **Troca de cena** é um objeto que passa rente à lente (`EMENDAS`), não sumiço nem corte seco.
 - **Mostre antes de explicar.** O porquê vem depois da imagem.
 - **Só história verdadeira é contada como verdade.** Guarde a fonte ao lado do projeto.
+- **Uma letra só do começo ao fim.** No Mac, título e letreiro usam a Rockwell do sistema; sem ela, entra a Archivo Black, que vem junto. Termine o filme no computador em que começou.
 - **Não copie ninguém.** O estilo pode inspirar; roteiro, personagem, quadro e áudio de outro canal, não.
 
 ## Quando algo sai errado
@@ -52,9 +53,12 @@ Renders longos: rode em segundo plano. Se cair, o mesmo comando continua de onde
 | Pé flutuando ou afundado | `z` do caminho diferente do piso | piso alto entra no caminho: `(x, y, z)` |
 | Tudo da mesma cor | protagonista com a cor do fundo | troque a roupa no `elenco` (veja `PECAS.md`) |
 | Braço atravessa o corpo | mão pedida perto demais do peito | afaste `E` ou `D`, ou prenda a mão no objeto com `liE`/`liD` |
-| Muito lento | render final cedo demais | volte para `prova`; feche outros programas que usam a placa de vídeo |
-| Falta de espaço | cenários prontos ocupam GB | depois de aprovado, apague as pastas `_prova`, `_rascunho` e `_final` da história |
+| Muito lento | render final cedo demais | volte para `prova`; feche outros programas pesados, porque o render usa todos os núcleos |
+| Falta de espaço | os quadros prontos ocupam perto de 1,5 GB | depois de aprovado, apague a pasta `_obra` da história |
+| Erro ao compilar | nome ou vírgula errada na história | o comando mostra o arquivo, a linha e o motivo; corrija a história, não o motor |
 
-## Sem Blender, em C++
+## O motor
 
-O vídeo do canal ensina também o caminho leve em C++, em que o próprio Claude escreve o desenho do zero. Os 15 pedidos estão em `PROMPTS.md`, na raiz do repositório. Este motor é outro caminho: usa Blender para o cenário 3D, e é dele que saíram o Otis e os emus.
+Os arquivos ficam em `cpp/`, um por assunto: `mundo.hpp` (peças e tintas do cenário), `foto.hpp` (luz e sombra), `natureza.hpp`, `verde.hpp`, `joias.hpp`, `industria.hpp`, `boneco.hpp` (desenho e elenco), `ator.hpp` (movimento), `bicho.hpp`, `efeitos.hpp`, `som.hpp`, `voz.hpp`, `legenda.hpp`. O começo de cada um traz um exemplo de uso.
+
+Peça nova é da história: escreva no `lugares.hpp` ou no `personagens.hpp` do projeto. Os 15 pedidos do vídeo, para quem quer criar o próprio estilo do zero, estão em `PROMPTS.md`, na raiz do repositório.

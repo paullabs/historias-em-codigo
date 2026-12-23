@@ -21,7 +21,7 @@ Vídeo vertical, 1080 × 1920, 30 quadros por segundo. As medidas em "cabeça" u
 - Três camadas sempre: um objeto detalhado perto da lente, a ação no meio, a paisagem ao fundo.
 - Alguma coisa viva em toda cena: planta com vento, cata-vento, poeira, bandeira, gente que se mexe.
 - Material com desgaste: madeira riscada, terra rachada, pedra com relevo. O motor já aplica.
-- Cor longe embranquece (`ar` no `plano.py`). O fundo nunca disputa com o personagem.
+- Cor longe embranquece (`ar` nos `tons`, no `plano.hpp`). O fundo nunca disputa com o personagem.
 - A luz vem de um lado só e conta a hora: dia no começo, fim de tarde na derrota.
 
 ## Câmera

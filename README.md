@@ -14,19 +14,21 @@ Material grátis do vídeo do canal [LABS](https://www.youtube.com/@canal-labs) 
 
 ## Dois caminhos
 
-- **Em C++, com os prompts.** É o passo a passo do vídeo: leve, e você copia o estilo que quiser. O Claude escreve o desenho do zero.
-- **Com a skill.** Personagem 2D em mundo 3D, como no Otis e nos emus. O cenário é feito no **Blender**, também por código e também de graça. Vem com 37 personagens, 20 expressões, cenários, câmera, legenda, música e duas histórias inteiras para estudar.
+Os dois são em **C++**, no seu computador, de graça e sem Blender.
+
+- **Com os prompts.** É o passo a passo do vídeo: você copia o estilo que quiser e o Claude escreve o desenho do zero.
+- **Com a skill.** O visual do Otis e dos emus já pronto: personagem 2D em mundo 3D. Vem com o motor, 37 personagens, 20 expressões, cenários, câmera, legenda, música e duas histórias inteiras para estudar.
 
 ![Personagens](docs/img/elenco.jpg)
 
 ## Instalar a skill
 
-Precisa do Claude com um plano pago e de um computador com placa de vídeo razoável. Mac com chip da Apple serve.
+Precisa do Claude com um plano pago, de um compilador de C++ e do FFmpeg. O compilador e o FFmpeg são grátis. Não precisa de placa de vídeo.
 
 **Jeito fácil.** Na aba Code do aplicativo do Claude, abra a pasta do seu canal e cole:
 
 ```text
-Instala a skill deste repositório: https://github.com/paullabs/historias-em-codigo. Confere se o meu computador tem o Blender 5, o FFmpeg e o Python. O que faltar, me explica e instala com a minha permissão. No fim, roda o teste da história simples e me mostra a imagem.
+Instala a skill deste repositório: https://github.com/paullabs/historias-em-codigo. Confere se o meu computador tem um compilador de C++ e o FFmpeg. O que faltar, me explica e instala com a minha permissão. No fim, roda o teste da história simples e me mostra a imagem.
 ```
 
 **Por comando**, no Claude Code:
@@ -41,6 +43,8 @@ claude plugin install historias-em-codigo@historias-em-codigo --scope user
 
 Depois de instalar, feche e abra o Claude.
 
+**Baixou antes de 24/12/2026?** Aquela versão usava Python e Blender. Baixe de novo: esta é toda em C++, faz as mesmas imagens e não precisa de nenhum dos dois.
+
 ## Usar
 
 Peça em português:
@@ -54,12 +58,12 @@ Ele escreve o roteiro, espera você gravar a voz, monta as cenas, mostra provas 
 Quem prefere o terminal:
 
 ```bash
-python3 skills/historias-em-codigo/historia.py
+skills/historias-em-codigo/historia.sh
 ```
 
 ## Quanto demora
 
-Num MacBook com chip da Apple, uma prova de seis quadros levou meio minuto, e um rascunho de 9 segundos levou 3 minutos. Um vídeo final de 40 segundos pode levar uma hora ou mais, conforme o computador. Feche os outros programas pesados. O render continua de onde parou.
+Num MacBook Pro com chip M5 Pro, uma prova de seis quadros leva uns 10 segundos, e o rascunho de um vídeo de 40 segundos leva perto de 8 minutos. O final em 1080 × 1920 leva de 2 a 4 segundos por quadro, ou seja, de 40 minutos a 1 hora e 20 num vídeo de 40 segundos. Num computador mais simples, demora mais. Feche os outros programas pesados. O render continua de onde parou.
 
 Testado no Mac. O comando foi escrito para funcionar também no Windows e no Linux, mas ainda não foi testado neles. Deu erro? Copie a mensagem e mande para o Claude, ou abra uma [issue](https://github.com/paullabs/historias-em-codigo/issues).
 

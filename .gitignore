@@ -1,6 +1,4 @@
-__pycache__/
-*.pyc
 .DS_Store
-_prova/
-_rascunho/
-_final/
+_obra/
+prova.jpg
+*.meio.*

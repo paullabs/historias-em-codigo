@@ -2,7 +2,7 @@
 
 Na ordem em que aparecem. O botão de copiar fica no canto de cada caixa. Também estão numa [página com botões grandes](https://paullabs.github.io/historias-em-codigo/), boa para o celular.
 
-> Este é o caminho em C++: o Claude escreve o desenho do zero, na aba Code, dentro da pasta do seu canal. Para sair direto com o visual do Otis e dos emus, use a [skill](README.md).
+> Aqui o Claude escreve o desenho do zero, em C++, na aba Code, dentro da pasta do seu canal. Para sair direto com o visual do Otis e dos emus, use a [skill](README.md), que também é em C++.
 
 ## Passo 1: Preparar o computador
 
