@@ -16,10 +16,13 @@ if not exist "%P%\historia.cpp" echo ERRO: nao achei "%P%\historia.cpp"& exit /b
 if not exist "%P%\_obra" mkdir "%P%\_obra"
 set "B=%P%\_obra\filme.exe"
 set "FAZ=1"
+set "W="
 if exist "%B%" powershell -NoProfile -Command "$b=(Get-Item -LiteralPath $env:B).LastWriteTime; $n=Get-ChildItem -LiteralPath $env:P,(Join-Path $env:A 'cpp') -File | Where-Object {$_.Extension -in '.hpp','.cpp' -and $_.LastWriteTime -gt $b}; if($n){exit 1}else{exit 0}" && set "FAZ=0"
 if "%FAZ%"=="1" (
   echo    compilando...
-  %CXX% -std=c++20 -O3 -march=native -ffp-contract=fast -fno-math-errno -pthread -static -I "%A%cpp" "%P%\historia.cpp" -o "%B%" || exit /b 1
+  rem o g++ do Windows nao alinha a pilha em 32 bytes, e as contas com AVX caem. Esta opcao resolve. So entra se o compilador aceitar
+  echo int main^(^){}| %CXX% -Wa,-muse-unaligned-vector-move -x c++ -c - -o "%P%\_obra\teste.o" >nul 2>nul && set "W=-Wa,-muse-unaligned-vector-move"
+  %CXX% -std=c++20 -O3 -march=native !W! -ffp-contract=fast -fno-math-errno -pthread -static -I "%A%cpp" "%P%\historia.cpp" -o "%B%" || exit /b 1
 )
 set "SKILL=%A%."
 "%B%" %*
