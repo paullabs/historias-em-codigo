@@ -24,7 +24,7 @@
 namespace fs = std::filesystem;
 using std::array; using std::function; using std::map; using std::max; using std::min; using std::pair; using std::shared_ptr; using std::string; using std::vector;
 constexpr double PI = 3.14159265358979323846;
-[[noreturn]] inline void erro(const string& t) { fprintf(stderr, "\nERRO: %s\n", t.c_str()); exit(1); }
+[[noreturn]] inline void erro(const string& t) { fflush(stdout); fprintf(stderr, "\nERRO: %s\n", t.c_str()); std::_Exit(1); }   // _Exit: os outros fios ainda usam o que o exit destruiria
 // ------------------------------------------------------------------ numeros
 template <class T> inline T limita(T x, T a, T b) { return x < a ? a : x > b ? b : x; }
 inline double rad(double g) { return g * PI / 180; }
@@ -160,13 +160,26 @@ inline string le_arquivo(const fs::path& p) { std::ifstream f(p, std::ios::binar
 inline bool grava_arquivo(const fs::path& p, const string& t) { std::ofstream f(p, std::ios::binary); f << t; return bool(f); }
 template <class... A> string fmt(const char* f, A... a) { char b[2048]; snprintf(b, sizeof b, f, a...); return b; }
 #ifdef _WIN32
-#define popen _popen
+#pragma comment(lib, "shell32")
+// aqui todo texto e UTF-8, e o Windows entrega em outra tabela: sem a conversa em "wide", um acento no caminho (C:/Users/Joao, com til) derruba o programa
+extern "C" { __declspec(dllimport) wchar_t* __stdcall GetCommandLineW(); __declspec(dllimport) wchar_t** __stdcall CommandLineToArgvW(const wchar_t*, int*); }
+inline vector<string> argumentos(int, char**) { int n = 0; wchar_t** w = CommandLineToArgvW(GetCommandLineW(), &n); vector<string> r; for (int i = 0; i < n; i++) r.push_back(fs::path(w[i]).string()); return r; }
+inline string ambiente(const char* n) { const wchar_t* w = _wgetenv(fs::path(n).c_str()); return w ? fs::path(w).string() : ""; }
+/// o cmd come a primeira e a ultima aspas do comando: por isso vai um par a mais por fora
+inline std::wstring para_cmd(const string& c) { return fs::path("\"" + c + "\"").wstring(); }
+inline FILE* abre_comando(const string& c, const char* modo) { return _wpopen(para_cmd(c).c_str(), fs::path(modo).c_str()); }
+inline int roda_comando(const string& c) { return _wsystem(para_cmd(c).c_str()); }
+#undef popen
+#define popen abre_comando
 #define pclose _pclose
 #define LE_BIN "rb"
 #define GRAVA_BIN "wb"
 #else
+inline vector<string> argumentos(int n, char** v) { return vector<string>(v, v + n); }
+inline string ambiente(const char* n) { const char* e = getenv(n); return e ? e : ""; }
+inline int roda_comando(const string& c) { return system(c.c_str()); }
 #define LE_BIN "r"
 #define GRAVA_BIN "w"
 #endif
-/// caminho pronto para a linha de comando
-inline string aspas(const fs::path& p) { string s = p.string(), r = "\""; for (char c : s) { if (c == '"' || c == '$' || c == '`' || (c == '\\' && fs::path::preferred_separator == '/')) r += '\\'; r += c; } return r + "\""; }
+/// caminho pronto para a linha de comando. O cmd nao tem como escapar aspas, e o que vem depois delas viraria comando: la, viram '
+inline string aspas(const fs::path& p) { string s = p.string(), r = "\""; for (char c : s) { if (fs::path::preferred_separator == '\\') c = c == '"' ? '\'' : c; else if (c == '"' || c == '$' || c == '`' || c == '\\') r += '\\'; r += c; } return r + "\""; }

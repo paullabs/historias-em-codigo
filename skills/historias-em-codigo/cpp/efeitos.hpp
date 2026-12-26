@@ -36,7 +36,7 @@ struct Dado {
 /// rebote de quem aparece: passa do tamanho e assenta
 inline double salta(double t, double a = .9, double z = .45, double w = .75) { return t >= 0 ? 1 - a * std::exp(-t * z) * std::cos(t * w) : 0; }
 inline double reb(double t, double a = .34, double w = .80, double z = .38) { return t >= 0 ? 1 - a * std::exp(-z * w * t) * std::cos(w * std::sqrt(1 - z * z) * t) : 1; }
-/// tela reaproveitada pelo mesmo nucleo: pede limpa, devolve limpa
+/// tela reaproveitada entre os nucleos: pede limpa, devolve limpa
 struct TelaEmprestada {
   // uma pilha para todos os fios, com trava: no g++ do Windows, thread_local com destrutor corrompe a memoria quando o fio termina
   static vector<std::unique_ptr<Canvas>>& pilha() { static vector<std::unique_ptr<Canvas>> p; return p; } static std::mutex& trava() { static std::mutex m; return m; } std::unique_ptr<Canvas> c;

@@ -55,7 +55,7 @@ inline Som branco(double d, double sem = 0) { Sorte g(uint64_t(int64_t(sem) + 10
 // ------------------------------------------------------------------ transformada rapida, eco e media que alisa
 typedef std::complex<double> Cx;
 inline void fft(vector<Cx>& a, bool volta = false) {
-  size_t N = a.size(); for (size_t i = 1, j = 0; i < N; i++) { size_t b = N >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) std::swap(a[i], a[j]); } static map<size_t, vector<Cx>> G; static std::mutex mx; std::unique_lock<std::mutex> tr(mx); auto& w = G[N]; if (w.empty()) { w.resize(N / 2 + 1); for (size_t k = 0; k < w.size(); k++) w[k] = std::polar(1., -2 * PI * k / N); } tr.unlock();
+  size_t N = a.size(); for (size_t i = 1, j = 0; i < N; i++) { size_t b = N >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) std::swap(a[i], a[j]); } static map<size_t, vector<Cx>> G; static std::mutex mx; /* e nao thread_local: veja TelaEmprestada */ std::unique_lock<std::mutex> tr(mx); auto& w = G[N]; if (w.empty()) { w.resize(N / 2 + 1); for (size_t k = 0; k < w.size(); k++) w[k] = std::polar(1., -2 * PI * k / N); } tr.unlock();
   for (size_t L = 2; L <= N; L <<= 1) { size_t h = L / 2, p = N / L; for (size_t i = 0; i < N; i += L) for (size_t k = 0; k < h; k++) { Cx t = volta ? std::conj(w[k * p]) : w[k * p]; Cx &u = a[i + k], &v = a[i + k + h]; Cx z(v.real() * t.real() - v.imag() * t.imag(), v.real() * t.imag() + v.imag() * t.real()); v = u - z; u += z; } } if (volta) for (auto& x : a) x /= double(N);
 }
 /// convolucao, em pedacos. O resultado tem size(x)+size(h)-1
