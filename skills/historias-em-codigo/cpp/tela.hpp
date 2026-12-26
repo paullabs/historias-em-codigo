@@ -131,7 +131,7 @@ inline const Fonte& fonte_de(std::initializer_list<const char*> L) { static map<
 inline const Fonte& fonte_legenda() { return fonte_de({"/System/Library/Fonts/Supplemental/Arial Black.ttf", "C:/Windows/Fonts/ariblk.ttf"}); }
 inline const Fonte& fonte_letreiro() { return fonte_de({"/System/Library/Fonts/Supplemental/Rockwell.ttc", "C:/Windows/Fonts/ROCKB.TTF"}); }
 // ------------------------------------------------------------------ arquivos de imagem (pelo FFmpeg)
-inline const string& ffmpeg() { static string s = getenv("FFMPEG") ? aspas(getenv("FFMPEG")) : "ffmpeg"; return s; }
+inline const string& ffmpeg() { static string s = ambiente("FFMPEG").empty() ? "ffmpeg" : aspas(ambiente("FFMPEG")); return s; }
 /// le jpg, png ou webp -> 4 canais, 0..1 (sem multiplicar pela transparencia)
 inline Img le_imagem(const fs::path& arq) {
   if (!fs::exists(arq)) erro("falta a imagem " + arq.string()); FILE* f = popen((ffmpeg() + " -nostdin -v error -i " + aspas(arq) + " -frames:v 1 -f image2pipe -c:v pam -pix_fmt rgba -").c_str(), LE_BIN); if (!f) erro("nao consegui chamar o FFmpeg"); string d; char b[1 << 16]; for (size_t n; (n = fread(b, 1, sizeof b, f)) > 0;) d.append(b, n); pclose(f); size_t e = d.find("ENDHDR\n"); if (e == string::npos) erro("nao consegui ler a imagem " + arq.string()); int w = 0, h = 0; sscanf(d.c_str() + d.find("WIDTH"), "WIDTH %d", &w); sscanf(d.c_str() + d.find("HEIGHT"), "HEIGHT %d", &h); e += 7; if (d.size() < e + size_t(w) * h * 4) erro("imagem cortada: " + arq.string()); Img I(w, h, 4); for (size_t i = 0; i < I.p.size(); i++) I.p[i] = uint8_t(d[e + i]) / 255.f; return I;

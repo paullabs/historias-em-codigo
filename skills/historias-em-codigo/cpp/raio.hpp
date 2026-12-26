@@ -19,10 +19,10 @@ inline void monta_arvore(const vector<Caixa3>& C, vector<No4>& N, vector<int>& o
     int mid; if (be < 0) mid = (p.a + p.b) / 2; else { float s = B * .9999f / d[be]; mid = int(std::partition(ordem.begin() + p.a, ordem.begin() + p.b, [&](int i) { return int((M[i][be] - m.a[be]) * s) <= bc; }) - ordem.begin()); if (mid == p.a || mid == p.b) mid = (p.a + p.b) / 2; }
     l = {p.a, mid, {}}; r = {mid, p.b, {}}; for (int i = l.a; i < l.b; i++) l.c.junta(C[ordem[i]]); for (int i = r.a; i < r.b; i++) r.c.junta(C[ordem[i]]); return true;
   };
-  Ped raiz{0, n, {}}; for (auto& c : C) raiz.c.junta(c); struct Tar { Ped p; int no; }; vector<Tar> T; N.push_back({}); T.push_back({raiz, 0});
+  Ped raiz{0, n, {}}; for (auto& c : C) raiz.c.junta(c); struct Tar { Ped p; int no; }; vector<Tar> T; N.push_back(No4{}); T.push_back({raiz, 0});
   while (!T.empty()) {
     Tar t = T.back(); T.pop_back(); vector<Ped> F{t.p}; vector<bool> fim{false}; while (F.size() < 4) { int k = -1; float a = -1; for (size_t i = 0; i < F.size(); i++) if (!fim[i] && F[i].c.area() > a) { a = F[i].c.area(); k = int(i); } if (k < 0) break; Ped l, r; if (divide(F[k], l, r)) { F[k] = l; F.push_back(r); fim.push_back(false); } else fim[k] = true; }
-    No4 o; float v[6][4]; for (int i = 0; i < 4; i++) { if (i < int(F.size())) { const Caixa3& c = F[i].c; float g[6] = {c.a.x, c.a.y, c.a.z, c.b.x, c.b.y, c.b.z}; for (int j = 0; j < 6; j++) v[j][i] = g[j]; int k = F[i].b - F[i].a; if (k <= folha) { o.f[i] = F[i].a; o.n[i] = k; } else { o.f[i] = int(N.size()); o.n[i] = 0; N.push_back({}); T.push_back({F[i], o.f[i]}); } } else { for (int j = 0; j < 6; j++) v[j][i] = j < 3 ? 1e30f : -1e30f; o.f[i] = 0; o.n[i] = -1; } }
+    No4 o; float v[6][4]; for (int i = 0; i < 4; i++) { if (i < int(F.size())) { const Caixa3& c = F[i].c; float g[6] = {c.a.x, c.a.y, c.a.z, c.b.x, c.b.y, c.b.z}; for (int j = 0; j < 6; j++) v[j][i] = g[j]; int k = F[i].b - F[i].a; if (k <= folha) { o.f[i] = F[i].a; o.n[i] = k; } else { o.f[i] = int(N.size()); o.n[i] = 0; N.push_back(No4{}); T.push_back({F[i], o.f[i]}); } } else { for (int j = 0; j < 6; j++) v[j][i] = j < 3 ? 1e30f : -1e30f; o.f[i] = 0; o.n[i] = -1; } }
     memcpy(&o.x0, v, sizeof v); N[t.no] = o;
   }
 }

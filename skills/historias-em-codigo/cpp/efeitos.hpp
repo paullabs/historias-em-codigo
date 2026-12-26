@@ -36,11 +36,12 @@ struct Dado {
 /// rebote de quem aparece: passa do tamanho e assenta
 inline double salta(double t, double a = .9, double z = .45, double w = .75) { return t >= 0 ? 1 - a * std::exp(-t * z) * std::cos(t * w) : 0; }
 inline double reb(double t, double a = .34, double w = .80, double z = .38) { return t >= 0 ? 1 - a * std::exp(-z * w * t) * std::cos(w * std::sqrt(1 - z * z) * t) : 1; }
-/// tela reaproveitada pelo mesmo nucleo: pede limpa, devolve limpa
+/// tela reaproveitada entre os nucleos: pede limpa, devolve limpa
 struct TelaEmprestada {
-  static vector<std::unique_ptr<Canvas>>& pilha() { static thread_local vector<std::unique_ptr<Canvas>> p; return p; } std::unique_ptr<Canvas> c;
-  TelaEmprestada(int w, int h) { auto& p = pilha(); if (p.empty()) c = std::make_unique<Canvas>(1, 1); else { c = std::move(p.back()); p.pop_back(); } if (c->px.size() < size_t(w) * h * 4) c->px.assign(size_t(w) * h * 4, 0.f); c->w = w; c->h = h; }
-  ~TelaEmprestada() { c->limpa(); pilha().push_back(std::move(c)); } Canvas* operator->() { return c.get(); } Canvas& operator*() { return *c; }
+  // uma pilha para todos os fios, com trava: no g++ do Windows, thread_local com destrutor corrompe a memoria quando o fio termina
+  static vector<std::unique_ptr<Canvas>>& pilha() { static vector<std::unique_ptr<Canvas>> p; return p; } static std::mutex& trava() { static std::mutex m; return m; } std::unique_ptr<Canvas> c;
+  TelaEmprestada(int w, int h) { { std::lock_guard<std::mutex> k(trava()); auto& p = pilha(); if (!p.empty()) { c = std::move(p.back()); p.pop_back(); } } if (!c) c = std::make_unique<Canvas>(1, 1); if (c->px.size() < size_t(w) * h * 4) c->px.assign(size_t(w) * h * 4, 0.f); c->w = w; c->h = h; }
+  ~TelaEmprestada() { c->limpa(); std::lock_guard<std::mutex> k(trava()); pilha().push_back(std::move(c)); } Canvas* operator->() { return c.get(); } Canvas& operator*() { return *c; }
 };
 struct Quadro {
   Img a, z, zf, top;                        // imagem (rgb 0..1); distancia (1 canal, pode estar vazia); distancia ja com os personagens; letra e desenho de tela (rgba, fica vazia ate alguem usar)

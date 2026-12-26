@@ -65,7 +65,7 @@ skills/historias-em-codigo/historia.sh
 
 Num MacBook Pro com chip M5 Pro, uma prova de seis quadros leva uns 10 segundos, e o rascunho de um vídeo de 40 segundos leva perto de 8 minutos. O final em 1080 × 1920 leva de 2 a 4 segundos por quadro, ou seja, de 40 minutos a 1 hora e 20 num vídeo de 40 segundos. Num computador mais simples, demora mais. Feche os outros programas pesados. O render continua de onde parou.
 
-Testado no Mac. O comando foi escrito para funcionar também no Windows e no Linux, mas ainda não foi testado neles. Deu erro? Copie a mensagem e mande para o Claude, ou abra uma [issue](https://github.com/paullabs/historias-em-codigo/issues).
+Testado no Mac e no Windows 11 (g++ 16.2 do WinLibs). O comando foi escrito para funcionar também no Linux, mas ainda não foi testado nele. Deu erro? Copie a mensagem e mande para o Claude, ou abra uma [issue](https://github.com/paullabs/historias-em-codigo/issues).
 
 ## Crédito e respeito
 
